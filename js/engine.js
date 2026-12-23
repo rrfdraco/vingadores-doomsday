@@ -658,6 +658,25 @@
           if (diff < 1.3) damageEnemy(e, def.dmg, '#38bdf8');
         }
       });
+    } else if (atkType === 'shieldRicochetBasic') {
+      // Sam Wilson Basic Attack: Throws Vibranium Shield (1.75s CD), ricochets 2-3 times to nearest unhit enemy, then disappears!
+      AudioFX.skill();
+      const maxBounces = Math.random() < 0.5 ? 2 : 3;
+      projectiles.push({
+        from: 'player',
+        kind: 'samBasicShield',
+        shape: 'shield',
+        x: player.x + Math.cos(ang) * 22,
+        y: player.y + Math.sin(ang) * 22,
+        vx: Math.cos(ang) * 760,
+        vy: Math.sin(ang) * 760,
+        r: 15,
+        dmg: def.dmg,
+        color: '#38bdf8',
+        bouncesLeft: maxBounces,
+        hitSet: new Set(),
+        life: 1.5
+      });
     } else if (atkType === 'shieldPistol') {
       // John Walker: close shield bash + tactical pistol round!
       AudioFX.shoot();
@@ -1809,6 +1828,32 @@
             }
             if (p.hitSet) p.hitSet.add(e);
 
+            if (p.kind === 'samBasicShield') {
+              // Ricochet to nearest unhit enemy; disappears after 2-3 ricochets (or if no unhit target nearby)!
+              if (p.bouncesLeft > 0) {
+                let next = null, bestD = 380;
+                enemies.forEach(o => {
+                  if (o !== e && o.hp > 0 && !p.hitSet.has(o)) {
+                    const d = Math.hypot(o.x - p.x, o.y - p.y);
+                    if (d < bestD) { bestD = d; next = o; }
+                  }
+                });
+                if (next) {
+                  p.bouncesLeft--;
+                  const a = Math.atan2(next.y - p.y, next.x - p.x);
+                  p.vx = Math.cos(a) * 800;
+                  p.vy = Math.sin(a) * 800;
+                  p.life = Math.max(p.life, 0.7);
+                  spawnPixels(p.x, p.y, '#38bdf8', 6, 120, 3);
+                  break;
+                }
+              }
+              spawnPixels(p.x, p.y, '#f8fafc', 10, 140, 4);
+              projectiles.splice(i, 1);
+              removed = true;
+              break;
+            }
+
             if (p.kind === 'ricochet' && !p.returning) {
               p.bouncesLeft--;
               let next = null, bestD = 340;
@@ -2279,7 +2324,7 @@
       }
       ctx.save();
       ctx.translate(Math.round(p.x), Math.round(p.y));
-      if (p.kind === 'boomerang' || p.kind === 'ricochet' || p.kind === 'arcAxe') {
+      if (p.kind === 'boomerang' || p.kind === 'ricochet' || p.kind === 'arcAxe' || p.kind === 'samBasicShield') {
         ctx.rotate(animClock * 18);
         if (p.shape === 'shield') {
           ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
