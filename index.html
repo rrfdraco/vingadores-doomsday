@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VINGADORES: DOOMSDAY — Build v1.1 (HD-2D Ultra Cinema Edition)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-[#05080f] text-slate-100 overflow-hidden select-none">
+  <!-- CRT Scanline + Vignette Overlay -->
+  <div class="crt-overlay"></div>
+
+  <!-- Main Game Canvas -->
+  <canvas id="gameCanvas" class="block w-screen h-screen cursor-crosshair"></canvas>
+
+  <!-- ==================== TOP HUD (IN-GAME) ==================== -->
+  <div id="hudOverlay" class="hidden fixed inset-0 pointer-events-none z-30">
+    <!-- Top Left: Hero Info, HP, Shield, Ult & Score -->
+    <div class="absolute top-3 left-3 flex flex-col gap-2 pointer-events-auto max-w-[330px] w-[72vw] sm:w-[320px]">
+      <div class="pixel-box bg-slate-950/90 border-2 border-emerald-500/70 p-2.5">
+        <div class="flex items-center gap-2.5 mb-2">
+          <canvas id="hudPortrait" width="44" height="44" class="w-11 h-11 bg-slate-900 border border-emerald-500/60 shrink-0"></canvas>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <span id="hudHeroName" class="font-pixel text-[9px] sm:text-[10px] text-emerald-300 truncate">THOR</span>
+              <span id="hudWaveLabel" class="font-pixel text-[8px] text-amber-300">CAP 1</span>
+            </div>
+            <div id="hudHeroRole" class="text-xs text-slate-400 truncate">Deus do Trovão • Vingadores</div>
+          </div>
+        </div>
+
+        <!-- HP Bar -->
+        <div class="mb-1.5">
+          <div class="flex justify-between text-[11px] font-bold text-slate-300 mb-0.5">
+            <span>HP</span>
+            <span id="hudHpText">220 / 220</span>
+          </div>
+          <div class="h-3 bg-slate-900 border border-slate-700 overflow-hidden relative">
+            <div id="hudHpBar" class="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-100" style="width:100%"></div>
+            <div id="hudShieldBar" class="absolute inset-y-0 left-0 bg-sky-400/65 transition-all duration-100" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Ult Bar -->
+        <div>
+          <div class="flex justify-between text-[11px] font-bold text-amber-300 mb-0.5">
+            <span>ULTIMATE (R)</span>
+            <span id="hudUltText">0%</span>
+          </div>
+          <div class="h-2.5 bg-slate-900 border border-slate-700 overflow-hidden">
+            <div id="hudUltBar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-100" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Score / Combo / Ally Mini Strip -->
+      <div class="flex items-center gap-2 text-xs">
+        <div class="pixel-box bg-slate-950/85 border border-slate-700 px-2.5 py-1 flex items-center gap-2">
+          <span class="text-slate-400">PTS</span>
+          <span id="hudScore" class="font-pixel text-[9px] text-white">0</span>
+        </div>
+        <div class="pixel-box bg-slate-950/85 border border-slate-700 px-2.5 py-1 flex items-center gap-2">
+          <span class="text-slate-400">KILLS</span>
+          <span id="hudKills" class="font-pixel text-[9px] text-emerald-400">0</span>
+        </div>
+        <div id="hudAllyBadge" class="hidden pixel-box bg-fuchsia-950/85 border border-fuchsia-500/70 px-2 py-1 text-[11px] text-fuchsia-200 font-bold">
+          ALIADO ATIVO
+        </div>
+      </div>
+
+      <!-- Combo Counter & Rank -->
+      <div id="comboBox" class="hidden pixel-box bg-slate-950/90 border-2 border-amber-400/80 px-2.5 py-1.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span id="comboRank" class="font-pixel text-sm text-amber-300">S</span>
+          <div>
+            <div id="comboCount" class="font-pixel text-[9px] text-white">12x COMBO</div>
+            <div class="h-1.5 w-24 bg-slate-800 mt-1 overflow-hidden">
+              <div id="comboBar" class="h-full bg-amber-400" style="width:100%"></div>
+            </div>
+          </div>
+        </div>
+        <span id="comboBonus" class="text-[10px] font-bold text-emerald-300">+20% ULT</span>
+      </div>
+    </div>
+
+    <!-- Top Center: Boss HP Bar -->
+    <div id="bossHud" class="hidden absolute top-3 left-1/2 -translate-x-1/2 w-[88vw] max-w-[460px]">
+      <div class="pixel-box bg-slate-950/92 border-2 border-red-500/80 px-3 py-2">
+        <div class="flex items-center justify-between mb-1">
+          <span id="bossName" class="font-pixel text-[9px] sm:text-[10px] text-red-400">DOUTOR DESTINO</span>
+          <span id="bossPhase" class="font-pixel text-[8px] text-amber-300">FASE 1</span>
+        </div>
+        <div class="h-3.5 bg-slate-900 border border-red-900 overflow-hidden">
+          <div id="bossHpBar" class="h-full bg-gradient-to-r from-red-700 via-red-500 to-amber-400 transition-all duration-100" style="width:100%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Right: Minimap + Quick Controls -->
+    <div class="absolute top-3 right-3 flex flex-col items-end gap-2 pointer-events-auto">
+      <div class="flex gap-1.5">
+        <button id="btnAudio" class="pixel-box bg-slate-950/90 hover:bg-slate-800 border border-slate-600 px-2.5 py-1.5 font-pixel text-[8px] text-emerald-300" title="Alternar Som">SOM: ON</button>
+        <button id="btnPause" class="pixel-box bg-slate-950/90 hover:bg-slate-800 border border-slate-600 px-2.5 py-1.5 font-pixel text-[8px] text-slate-200" title="Pausar (ESC)">PAUSA</button>
+      </div>
+      <div class="hidden sm:block pixel-box bg-slate-950/90 border-2 border-slate-700 p-1">
+        <canvas id="miniCanvas" width="150" height="100" class="block w-[150px] h-[100px]"></canvas>
+      </div>
+    </div>
+
+    <!-- Bottom Center: Desktop Skill Bar -->
+    <div id="desktopSkillBar" class="hidden sm:flex absolute bottom-4 left-1/2 -translate-x-1/2 items-end gap-2.5 pointer-events-auto">
+      <div id="slotLMB" class="skill-slot pixel-box w-20 h-20 bg-slate-950/90 border-2 border-slate-600 p-1.5 flex flex-col justify-between">
+        <div class="flex justify-between items-center">
+          <span class="font-pixel text-[8px] text-emerald-300">LMB</span>
+          <span class="text-[10px] text-slate-400">ATK</span>
+        </div>
+        <div id="skillNameAtk" class="text-[11px] font-bold leading-tight text-white truncate">Golpe</div>
+        <div class="text-[10px] text-emerald-400">Básico</div>
+      </div>
+
+      <div id="slotQ" class="skill-slot pixel-box w-20 h-20 bg-slate-950/90 border-2 border-sky-500/80 p-1.5 flex flex-col justify-between">
+        <div id="cdOverlayQ" class="absolute inset-0 bg-slate-950/75 pointer-events-none transition-all" style="height:0%"></div>
+        <div class="relative z-10 flex justify-between items-center">
+          <span class="font-pixel text-[8px] text-sky-300">Q</span>
+          <span id="cdTextQ" class="font-pixel text-[8px] text-white">OK</span>
+        </div>
+        <div id="skillNameQ" class="relative z-10 text-[11px] font-bold leading-tight text-white truncate">Poder 1</div>
+        <div class="relative z-10 text-[10px] text-sky-300">Especial</div>
+      </div>
+
+      <div id="slotE" class="skill-slot pixel-box w-20 h-20 bg-slate-950/90 border-2 border-purple-500/80 p-1.5 flex flex-col justify-between">
+        <div id="cdOverlayE" class="absolute inset-0 bg-slate-950/75 pointer-events-none transition-all" style="height:0%"></div>
+        <div class="relative z-10 flex justify-between items-center">
+          <span class="font-pixel text-[8px] text-purple-300">E</span>
+          <span id="cdTextE" class="font-pixel text-[8px] text-white">OK</span>
+        </div>
+        <div id="skillNameE" class="relative z-10 text-[11px] font-bold leading-tight text-white truncate">Poder 2</div>
+        <div class="relative z-10 text-[10px] text-purple-300">Área/Buff</div>
+      </div>
+
+      <div id="slotSpace" class="skill-slot pixel-box w-20 h-20 bg-slate-950/90 border-2 border-emerald-500/80 p-1.5 flex flex-col justify-between">
+        <div id="cdOverlaySpace" class="absolute inset-0 bg-slate-950/75 pointer-events-none transition-all" style="height:0%"></div>
+        <div class="relative z-10 flex justify-between items-center">
+          <span class="font-pixel text-[7px] text-emerald-300">SPC</span>
+          <span id="cdTextSpace" class="font-pixel text-[8px] text-white">OK</span>
+        </div>
+        <div class="relative z-10 text-[11px] font-bold leading-tight text-white">Esquiva</div>
+        <div class="relative z-10 text-[10px] text-emerald-300">Invuln</div>
+      </div>
+
+      <div id="slotR" class="skill-slot pixel-box w-24 h-24 bg-slate-950/95 border-2 border-amber-500/80 p-2 flex flex-col justify-between">
+        <div class="relative z-10 flex justify-between items-center">
+          <span class="font-pixel text-[9px] text-amber-300">R</span>
+          <span id="cdTextR" class="font-pixel text-[8px] text-amber-200">0%</span>
+        </div>
+        <div id="skillNameR" class="relative z-10 text-xs font-bold leading-tight text-amber-100 truncate">Ultimate</div>
+        <div class="relative z-10 text-[10px] text-amber-400">ULTIMATE</div>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="touchControls" class="hidden fixed inset-x-0 bottom-0 p-4 flex justify-between items-end pointer-events-none z-40">
+      <div id="touchJoyBase" class="w-32 h-32 rounded-full bg-slate-900/55 border-2 border-emerald-500/60 relative pointer-events-auto touch-none">
+        <div id="touchJoyKnob" class="w-12 h-12 rounded-full bg-emerald-400/75 border-2 border-white absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pointer-events-auto">
+        <button id="touchQ" class="w-14 h-14 rounded-lg bg-sky-900/80 border-2 border-sky-400 font-pixel text-[8px] text-white flex flex-col items-center justify-center">
+          <span>Q</span><span id="tCdTextQ" class="text-[7px] text-sky-200 mt-1">OK</span>
+        </button>
+        <button id="touchE" class="w-14 h-14 rounded-lg bg-purple-900/80 border-2 border-purple-400 font-pixel text-[8px] text-white flex flex-col items-center justify-center">
+          <span>E</span><span id="tCdTextE" class="text-[7px] text-purple-200 mt-1">OK</span>
+        </button>
+        <button id="touchSpace" class="w-14 h-14 rounded-lg bg-emerald-900/80 border-2 border-emerald-400 font-pixel text-[8px] text-white flex flex-col items-center justify-center">
+          <span>DASH</span><span id="tCdTextSpace" class="text-[7px] text-emerald-200 mt-1">OK</span>
+        </button>
+        <button id="touchR" class="w-14 h-14 rounded-lg bg-amber-900/85 border-2 border-amber-400 font-pixel text-[8px] text-white flex flex-col items-center justify-center">
+          <span>ULT</span><span id="tCdTextR" class="text-[7px] text-amber-200 mt-1">0%</span>
+        </button>
+        <button id="touchAtk" class="col-span-2 h-14 rounded-lg bg-red-800/85 border-2 border-red-400 font-pixel text-[9px] text-white">
+          ATACAR
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== START / HERO SELECT OVERLAY ==================== -->
+  <div id="startOverlay" class="fixed inset-0 z-50 flex flex-col p-3 sm:p-5 overflow-hidden">
+    <div class="text-center mb-2 shrink-0">
+      <div class="inline-block px-3 py-1 bg-emerald-950 border-2 border-emerald-500 font-pixel text-[7px] sm:text-[9px] text-emerald-300 mb-1.5">
+        BUILD v1.5 • HD-2D ULTRA CINEMA EDITION • 26 HERÓIS
+      </div>
+      <h1 class="font-pixel text-base sm:text-3xl text-white tracking-wider title-glow">
+        VINGADORES: <span class="text-emerald-400">DOOMSDAY</span>
+      </h1>
+      <p class="text-slate-300 text-sm sm:text-lg mt-0.5">
+        Emblemas HD • Iluminação Bloom • Névoa &amp; Poeira • Auras de Chefe • Modo História (8 Capítulos)
+      </p>
+    </div>
+
+    <!-- Mode & Arena Selector -->
+    <div class="flex flex-wrap justify-center items-center gap-2 mb-3 shrink-0">
+      <button id="modeStoryBtn" class="pixel-box px-3 py-1.5 border-2 border-emerald-400 bg-emerald-900/70 font-pixel text-[8px] sm:text-[9px] text-white">
+        MODO HISTÓRIA (8 CAPS)
+      </button>
+      <button id="modeEndlessBtn" class="pixel-box px-3 py-1.5 border-2 border-slate-600 bg-slate-900/80 font-pixel text-[8px] sm:text-[9px] text-slate-300">
+        ARENA INFINITA
+      </button>
+      <button id="toggleAllyBtn" class="pixel-box px-3 py-1.5 border-2 border-fuchsia-400 bg-fuchsia-950/80 font-pixel text-[8px] sm:text-[9px] text-fuchsia-200">
+        ALIADO IA: ON
+      </button>
+      <select id="arenaSelect" class="pixel-box px-2.5 py-1.5 border-2 border-slate-600 bg-slate-900 text-slate-200 text-sm font-bold">
+        <option value="latveria">Arena: Cidadela de Latvéria</option>
+        <option value="xmansion">Arena: Mansão X (Incursão)</option>
+        <option value="void">Arena: O Vazio (Void)</option>
+      </select>
+      <select id="teamFilter" class="pixel-box px-2.5 py-1.5 border-2 border-slate-600 bg-slate-900 text-slate-200 text-sm font-bold">
+        <option value="all">Todos os 26 Heróis</option>
+        <option value="Vingadores">Vingadores</option>
+        <option value="Quarteto Fantástico">Quarteto Fantástico</option>
+        <option value="X-Men">X-Men</option>
+        <option value="Thunderbolts">Thunderbolts</option>
+        <option value="Multiverso">Multiverso</option>
+      </select>
+    </div>
+
+    <!-- Hero Grid + Selected Details -->
+    <div class="flex-1 min-h-0 max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
+      <!-- 28 Heroes Grid -->
+      <div class="lg:col-span-8 pixel-box bg-slate-950/80 border-2 border-slate-700 p-2.5 overflow-y-auto custom-scroll">
+        <div id="heroGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-2"></div>
+      </div>
+
+      <!-- Selected Hero Panel -->
+      <div class="lg:col-span-4 pixel-box bg-slate-950/90 border-2 border-emerald-500/70 p-3.5 flex flex-col justify-between overflow-y-auto custom-scroll">
+        <div>
+          <div class="flex items-center gap-3 mb-3">
+            <canvas id="previewSprite" width="72" height="72" class="w-[72px] h-[72px] bg-slate-900 border-2 border-emerald-500/70 shrink-0"></canvas>
+            <div class="min-w-0">
+              <div id="selHeroTeam" class="font-pixel text-[7px] text-emerald-400 uppercase mb-1">VINGADORES</div>
+              <h2 id="selHeroName" class="font-pixel text-xs sm:text-sm text-white truncate">THOR</h2>
+              <p id="selHeroTitle" class="text-sm text-slate-300">Deus do Trovão</p>
+            </div>
+          </div>
+
+          <!-- Stats Bars -->
+          <div class="grid grid-cols-2 gap-2 text-xs mb-3 bg-slate-900/80 p-2 border border-slate-800">
+            <div><span class="text-slate-400">HP:</span> <strong id="statHp" class="text-emerald-300">240</strong></div>
+            <div><span class="text-slate-400">DANO:</span> <strong id="statDmg" class="text-amber-300">34</strong></div>
+            <div><span class="text-slate-400">VELOCIDADE:</span> <strong id="statSpd" class="text-sky-300">230</strong></div>
+            <div><span class="text-slate-400">ESTILO:</span> <strong id="statStyle" class="text-purple-300">Híbrido</strong></div>
+            <div class="col-span-2 pt-1 border-t border-slate-800"><span class="text-slate-400">ALIADO IA:</span> <strong id="statPartner" class="text-fuchsia-300">LOKI</strong></div>
+          </div>
+
+          <!-- Skills Description -->
+          <div class="space-y-1.5 text-xs mb-3">
+            <div class="bg-slate-900/80 border border-slate-800 p-1.5">
+              <span class="font-pixel text-[7px] text-sky-400">[Q]</span>
+              <strong id="descQName" class="text-white ml-1">Mjolnir Throw</strong>
+              <p id="descQ" class="text-slate-400 text-[11px] leading-tight mt-0.5"></p>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 p-1.5">
+              <span class="font-pixel text-[7px] text-purple-400">[E]</span>
+              <strong id="descEName" class="text-white ml-1">Tempestade</strong>
+              <p id="descE" class="text-slate-400 text-[11px] leading-tight mt-0.5"></p>
+            </div>
+            <div class="bg-slate-900/80 border border-amber-600/40 p-1.5">
+              <span class="font-pixel text-[7px] text-amber-400">[R]</span>
+              <strong id="descRName" class="text-amber-200 ml-1">Bifrost Overload</strong>
+              <p id="descR" class="text-slate-300 text-[11px] leading-tight mt-0.5"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+            <span><strong class="text-slate-200">WASD</strong> mover • <strong class="text-slate-200">Mouse</strong> mirar/atacar • <strong class="text-slate-200">Q/E/Espaço/R</strong></span>
+            <span id="highScoreBadge" class="font-pixel text-[8px] text-amber-300">RECORDE: 0</span>
+          </div>
+          <button id="btnStartGame" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 active:translate-y-0.5 border-2 border-emerald-300 font-pixel text-xs text-slate-950 shadow-lg shadow-emerald-900/50 transition">
+            INICIAR BATALHA
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== STORY BRIEFING MODAL ==================== -->
+  <div id="storyModal" class="hidden fixed inset-0 z-50 bg-slate-950/88 flex items-center justify-center p-4">
+    <div class="pixel-box max-w-xl w-full bg-slate-950 border-2 border-emerald-400 p-5 text-center">
+      <div id="storyChapterTag" class="font-pixel text-[9px] text-emerald-400 mb-2">CAPÍTULO 1 / 8</div>
+      <h2 id="storyTitle" class="font-pixel text-sm sm:text-lg text-white mb-3">A QUEDA DE LATVÉRIA</h2>
+      <p id="storyDesc" class="text-slate-300 text-base sm:text-lg mb-4 leading-relaxed"></p>
+      <div id="storyBossHint" class="text-xs text-amber-300 font-pixel mb-5">CHEFE: SENTINELA PRIME</div>
+      <button id="btnContinueStory" class="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 border-2 border-emerald-200 font-pixel text-[10px] text-slate-950">
+        AVANÇAR PARA A ARENA
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== UPGRADE (RUN MODS) MODAL ==================== -->
+  <div id="upgradeModal" class="hidden fixed inset-0 z-50 bg-slate-950/88 flex items-center justify-center p-4">
+    <div class="pixel-box max-w-3xl w-full bg-slate-950 border-2 border-amber-400 p-5">
+      <div class="text-center mb-4">
+        <div class="font-pixel text-[9px] text-amber-400 mb-1">MELHORIA DO MULTIVERSO</div>
+        <h2 class="font-pixel text-sm sm:text-base text-white">ESCOLHA 1 APRIMORAMENTO</h2>
+      </div>
+      <div id="upgradeCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== PAUSE / ENDGAME MODAL ==================== -->
+  <div id="endModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4">
+    <div class="pixel-box max-w-md w-full bg-slate-950 border-2 border-emerald-400 p-6 text-center">
+      <h2 id="endTitle" class="font-pixel text-lg text-emerald-400 mb-2">PAUSADO</h2>
+      <p id="endSubtitle" class="text-slate-300 text-base mb-4">O Multiverso aguarda sua decisão.</p>
+      <div id="endStats" class="bg-slate-900 border border-slate-800 p-3 mb-5 text-sm text-slate-200 space-y-1"></div>
+      <div class="flex flex-col gap-2.5">
+        <button id="btnResume" class="hidden w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 border-2 border-emerald-300 font-pixel text-[10px] text-slate-950">
+          CONTINUAR
+        </button>
+        <button id="btnRestart" class="w-full py-2.5 bg-amber-500 hover:bg-amber-400 border-2 border-amber-200 font-pixel text-[10px] text-slate-950">
+          JOGAR NOVAMENTE
+        </button>
+        <button id="btnBackMenu" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 border-2 border-slate-500 font-pixel text-[10px] text-white">
+          SELEÇÃO DE HERÓIS
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (Classic order so file:// works without CORS issues) -->
+  <script src="js/audio.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/engine.js"></script>
+</body>
+</html>
