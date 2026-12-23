@@ -1,6 +1,6 @@
-# VINGADORES: DOOMSDAY — Build v1.5 (HD-2D Ultra Cinema Edition)
+# VINGADORES: DOOMSDAY — Build v2.0 (ULTRA EDITION)
 
-Jogo de ação top-down em HTML5 Canvas + Tailwind CSS com **26 heróis jogáveis**, ataques e especiais únicos, Modo História (8 capítulos), Arena Infinita, aliado IA respectivo (ativável/desativável), sistema de Combo & Rank e chefes com múltiplas fases.
+Jogo de ação roguelite HD-2D em HTML5 Canvas + Tailwind CSS com **26+ heróis jogáveis**, sistema de **XP & Level Up** com poderes automáticos estilo *Vampire Survivors*, **Trilha Sonora Dinâmica** (Combate & Chefe), **8 Chefes com padrões únicos**, **Sinergia de Duplas com Aliado IA**, **3 Dificuldades**, **Conquistas** e **Pergaminhos Secretos (Spells) + Modo Desenvolvedor**.
 
 ## Jogar Online (GitHub Pages)
 Disponível em: **https://rrfdraco.github.io/vingadores-doomsday/**

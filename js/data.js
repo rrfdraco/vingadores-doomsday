@@ -360,3 +360,31 @@ const SECRET_DOOM_HERO = {
   rName: 'VONTADE DE DESTINO!', rDesc: 'Chuva de raios esmeralda/dourados + explosão imperial!', rType: 'bifrost',
   look: { skin: '#94a3b8', hair: '#047857', primary: '#64748b', secondary: '#1e293b', trim: '#facc15', cape: '#059669', glow: '#10b981' }
 };
+
+// ==================== DIFFICULTY PRESETS ====================
+const DIFFICULTIES = {
+  normal: { label: 'Normal', hpMult: 1.0, dmgMult: 1.0, spdMult: 1.0, scoreMult: 1.0 },
+  heroic: { label: 'Heróico', hpMult: 1.35, dmgMult: 1.25, spdMult: 1.1, scoreMult: 1.5 },
+  doomsday: { label: 'Doomsday', hpMult: 1.75, dmgMult: 1.55, spdMult: 1.18, scoreMult: 2.0 }
+};
+
+// ==================== TEAM-UP SYNERGIES (WHEN AI ALLY IS ON) ====================
+const TEAM_SYNERGIES = {
+  'Vingadores': { label: 'SINERGIA VINGADORES (+10% DANO)', dmgBonus: 0.10, critBonus: 0, spdBonus: 0, shieldBonus: 0, ultBonus: 0.10 },
+  'Quarteto Fantástico': { label: 'SINERGIA QUARTETO (+40 ESCUDO)', dmgBonus: 0.05, critBonus: 0, spdBonus: 0, shieldBonus: 40, ultBonus: 0 },
+  'X-Men': { label: 'SINERGIA X-MEN (+10% CRÍTICO)', dmgBonus: 0, critBonus: 0.10, spdBonus: 0.05, shieldBonus: 0, ultBonus: 0 },
+  'Thunderbolts': { label: 'SINERGIA THUNDERBOLTS (+10% VEL)', dmgBonus: 0.06, critBonus: 0, spdBonus: 0.10, shieldBonus: 0, ultBonus: 0 },
+  'Multiverso': { label: 'SINERGIA MULTIVERSO (+20% ULT)', dmgBonus: 0.05, critBonus: 0.05, spdBonus: 0, shieldBonus: 0, ultBonus: 0.20 }
+};
+
+// ==================== ACHIEVEMENTS (PERSISTED IN LOCALSTORAGE) ====================
+const ACHIEVEMENTS = [
+  { id: 'first_blood', title: 'Primeiro Sangue', desc: 'Derrote 25 inimigos em uma única partida.' },
+  { id: 'combo_s', title: 'Mestre do Combo', desc: 'Alcance Rank S (25x Combo ou mais).' },
+  { id: 'boss_slayer', title: 'Caçador de Chefes', desc: 'Derrote qualquer Chefe em batalha.' },
+  { id: 'archmage', title: 'Build Imparável', desc: 'Acumule 3 poderes automáticos Vampire Survivors na mesma run.' },
+  { id: 'level_5', title: 'Evolução Máxima', desc: 'Alcance o Nível 5 coletando gemas de XP.' },
+  { id: 'survivor_5', title: 'Sobrevivente', desc: 'Chegue à Onda 5 na Arena Infinita.' },
+  { id: 'multiverse_savior', title: 'Salvador do Multiverso', desc: 'Derrote o Doutor Destino no Capítulo 8 do Modo História.' },
+  { id: 'secret_doom', title: 'Acesso Imperial', desc: 'Desbloqueie o Doutor Destino jogável via Spell secreto.' }
+];

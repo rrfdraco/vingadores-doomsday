@@ -60,10 +60,16 @@
 
   let score = 0;
   let kills = 0;
+  let bestCombo = 0;
+  let runTime = 0;
+  let selectedDifficulty = 'normal';
   let chapterIdx = 0;
   let waveInChapter = 1;
   let endlessWave = 1;
   let pendingTransition = false;
+
+  let unlockedAchievements = new Set(JSON.parse(localStorage.getItem('vd_achievements') || '[]'));
+  let toastTimer = null;
 
   let runMods = {
     dmgMult: 1, cdMult: 1, spdMult: 1, ultMult: 1, magnetMult: 1,
@@ -302,6 +308,7 @@
 
   // ==================== VFX & ABILITY HELPERS ====================
   function spawnPixels(x, y, color, count = 10, spd = 160, size = 4) {
+    if (particles.length > 260) return;
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
       const s = (0.3 + Math.random() * 0.7) * spd;
@@ -309,6 +316,42 @@
         x, y, vx: Math.cos(ang) * s, vy: Math.sin(ang) * s,
         size, color, life: 0.22 + Math.random() * 0.28, maxLife: 0.5
       });
+    }
+  }
+
+  function unlockAchievement(id) {
+    if (unlockedAchievements.has(id)) return;
+    const def = ACHIEVEMENTS.find(a => a.id === id);
+    if (!def) return;
+    unlockedAchievements.add(id);
+    localStorage.setItem('vd_achievements', JSON.stringify(Array.from(unlockedAchievements)));
+    AudioFX.achievement();
+    const toast = document.getElementById('achToast');
+    if (toast) {
+      document.getElementById('achToastTitle').textContent = def.title;
+      document.getElementById('achToastDesc').textContent = def.desc;
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3600);
+    }
+  }
+
+  function gainXp(amount) {
+    if (!player) return;
+    player.xp += amount;
+    if (player.xp >= player.xpNext) {
+      player.xp -= player.xpNext;
+      player.level++;
+      player.xpNext = Math.round(player.xpNext * 1.38 + 30);
+      player.hp = Math.min(player.maxHp, player.hp + 25);
+      AudioFX.levelUp();
+      slashes.push({ x: player.x, y: player.y, r: 190, ring: true, color: '#facc15', life: 0.42, maxLife: 0.42 });
+      spawnLightFlash(player.x, player.y, 200, '#facc15', 0.4);
+      spawnText(player.x, player.y - 42, `LEVEL UP! NV ${player.level}`, '#facc15', 11);
+      if (player.level >= 5) unlockAchievement('level_5');
+      if (!isPaused && isRunning) {
+        openUpgradeModal(() => {});
+      }
     }
   }
 
@@ -433,6 +476,8 @@
     slashes.push({ x: e.x, y: e.y, r: e.radius + 14, ring: true, color: isCrit ? '#facc15' : hitColor, life: 0.13, maxLife: 0.13 });
     if (isCrit) spawnLightFlash(e.x, e.y, 72, '#facc15', 0.16);
     combo++;
+    if (combo > bestCombo) bestCombo = combo;
+    if (combo >= 25) unlockAchievement('combo_s');
     comboTimer = 3.2;
     const comboMult = combo >= 30 ? 1.35 : (combo >= 15 ? 1.2 : (combo >= 6 ? 1.1 : 1));
     gainUlt((e.isBoss ? 1.4 : 2.8) * comboMult);
@@ -462,8 +507,11 @@
     }
 
     if (e.hp <= 0) {
+      const diffCfg = DIFFICULTIES[selectedDifficulty] || DIFFICULTIES.normal;
       kills++;
-      score += e.score || 60;
+      score += Math.round((e.score || 60) * diffCfg.scoreMult);
+      if (kills >= 25) unlockAchievement('first_blood');
+      if (e.isBoss) unlockAchievement('boss_slayer');
       spawnPixels(e.x, e.y, e.isBoss ? '#facc15' : '#10b981', e.isBoss ? 36 : 16, 240, 6);
       spawnLightFlash(e.x, e.y, e.isBoss ? 190 : 95, e.isBoss ? '#facc15' : '#10b981', e.isBoss ? 0.42 : 0.22);
       decals.push({ x: e.x, y: e.y, r: e.isBoss ? 48 : 22, color: e.isBoss ? '#facc15' : '#10b981', kind: 'scorch', life: 6, maxLife: 6 });
@@ -471,6 +519,8 @@
       camera.shake = Math.max(camera.shake, e.isBoss ? 16 : 5);
       if (e.isBoss) hitStopTimer = 0.055;
 
+      // Always drop XP gem + chance for HP/Ult orb
+      pickups.push({ x: e.x + (Math.random() - 0.5) * 18, y: e.y + (Math.random() - 0.5) * 18, kind: 'xp', val: e.isBoss ? 90 : 22, life: 18 });
       if (Math.random() < (e.isBoss ? 1 : 0.22)) {
         pickups.push({ x: e.x, y: e.y, kind: Math.random() < 0.65 ? 'hp' : 'ult', life: 14 });
       }
@@ -1284,12 +1334,13 @@
   // ==================== ENEMIES & WAVES ====================
   function spawnEnemy(type, x, y, scaleMult = 1) {
     const def = ENEMY_TYPES[type] || ENEMY_TYPES.doombot;
-    const hp = Math.round(def.hp * scaleMult);
+    const diffCfg = DIFFICULTIES[selectedDifficulty] || DIFFICULTIES.normal;
+    const hp = Math.round(def.hp * scaleMult * diffCfg.hpMult);
     enemies.push({
-      type, name: def.name, x, y, hp, maxHp: hp, speed: def.speed,
-      dmg: Math.round(def.dmg * (0.85 + scaleMult * 0.15)),
+      type, name: def.name, x, y, hp, maxHp: hp, speed: Math.round(def.speed * diffCfg.spdMult),
+      dmg: Math.round(def.dmg * (0.85 + scaleMult * 0.15) * diffCfg.dmgMult),
       radius: def.radius, isBoss: !!def.isBoss, ranged: !!def.ranged, score: def.score,
-      phase: 1, atkCd: 1.0 + Math.random(), specialCd: 3.2, slowTimer: 0,
+      phase: 1, atkCd: 1.0 + Math.random(), specialCd: 3.0, slowTimer: 0,
       walkT: Math.random() * 10, facingLeft: false, hitFlash: 0
     });
   }
@@ -1340,7 +1391,8 @@
     const def = HEROES.find(h => h.id === heroId) || HEROES[1];
     ally = { def, x: player.x - 70, y: player.y + 40, hp: 260, maxHp: 260, cdAtk: 0.4, walkT: 0, facingLeft: false };
     const badge = document.getElementById('hudAllyBadge');
-    badge.textContent = `ALIADO: ${def.name}`;
+    const syn = TEAM_SYNERGIES[player.def.team];
+    badge.textContent = syn ? `ALIADO: ${def.name} • ${syn.label.split(' ')[1]}` : `ALIADO: ${def.name}`;
     badge.classList.remove('hidden');
   }
 
@@ -1387,6 +1439,8 @@
         up.apply(runMods);
         if (up.id === 'hp') { player.maxHp += 65; player.hp = Math.min(player.maxHp, player.hp + 65); player.shield = Math.min(200, player.shield + 50); }
         if (up.id === 'vs_bible') syncPermanentBibleOrbitals();
+        const activeVsCount = Object.values(runMods.vsPowers).filter(v => v > 0).length;
+        if (activeVsCount >= 3) unlockAchievement('archmage');
         updateVsPowersHUD();
         AudioFX.pickup();
         modal.classList.add('hidden');
@@ -1408,6 +1462,10 @@
       hitStopTimer -= dt;
       return;
     }
+
+    runTime += dt;
+    // Dynamic BGM: Switch to Boss Music when a Boss is alive!
+    AudioFX.setBossMusic(enemies.some(e => e.isBoss));
 
     if (comboTimer > 0) {
       comboTimer -= dt;
@@ -1744,14 +1802,57 @@
         damagePlayer(e.dmg);
       }
 
+      // UNIQUE BOSS SPECIAL PATTERNS FOR ALL 8 BOSSES!
       if (e.isBoss && e.specialCd <= 0 && e.slowTimer <= 0.1) {
-        e.specialCd = e.phase === 3 ? 2.6 : 4.2;
-        const strikes = e.phase === 3 ? 3 : 1;
-        for (let k = 0; k < strikes; k++) {
-          telegraphs.push({
-            x: player.x + (Math.random() - 0.5) * 140, y: player.y + (Math.random() - 0.5) * 140,
-            r: 68, dmg: e.dmg * 1.35, color: e.type === 'doom' && e.phase === 3 ? '#facc15' : '#ef4444', life: 0.95, maxLife: 0.95
-          });
+        e.specialCd = e.phase === 3 ? 2.5 : 3.8;
+        if (e.type === 'nightcrawler_boss') {
+          // Teleport behind player with BAMF!
+          spawnPixels(e.x, e.y, '#c084fc', 16, 170, 5);
+          e.x = Math.max(80, Math.min(ARENA_W - 80, player.x - Math.cos(player.angle) * 110));
+          e.y = Math.max(80, Math.min(ARENA_H - 80, player.y - Math.sin(player.angle) * 110));
+          resolveCollisions(e);
+          spawnText(e.x, e.y - 30, 'BAMF!', '#c084fc', 10);
+          slashes.push({ x: e.x, y: e.y, r: 95, ring: true, color: '#a855f7', life: 0.25, maxLife: 0.25 });
+        } else if (e.type === 'cyclops_boss') {
+          // Ruby optic beam sweep!
+          const a = Math.atan2(player.y - e.y, player.x - e.x);
+          const ex = e.x + Math.cos(a) * 520, ey = e.y + Math.sin(a) * 520;
+          beams.push({ x1: e.x, y1: e.y, x2: ex, y2: ey, color: '#ef4444', width: 16, life: 0.3, maxLife: 0.3 });
+          if (distPointToSegment(player.x, player.y, e.x, e.y, ex, ey) <= 30) damagePlayer(e.dmg * 1.25);
+        } else if (e.type === 'magneto_boss') {
+          // Magnetic Pull + 10 Metallic Shards in 360°!
+          player.x += (e.x - player.x) * 0.22; player.y += (e.y - player.y) * 0.22;
+          resolveCollisions(player);
+          spawnText(e.x, e.y - 34, 'MAGNETISMO!', '#c084fc', 9);
+          for (let k = 0; k < 10; k++) {
+            const a = (Math.PI * 2 * k) / 10;
+            projectiles.push({ from: 'enemy', x: e.x, y: e.y, vx: Math.cos(a) * 320, vy: Math.sin(a) * 320, r: 8, dmg: e.dmg * 0.9, color: '#c084fc', life: 2.0 });
+          }
+        } else if (e.type === 'vespera' || e.type === 'morriga' || e.type === 'malcora') {
+          // Witch Bullet-Hell Ring + Fire/Void Telegraph
+          const col = e.type === 'malcora' ? '#f97316' : (e.type === 'vespera' ? '#c084fc' : '#34d399');
+          for (let k = 0; k < 8; k++) {
+            const a = animClock + (Math.PI * 2 * k) / 8;
+            projectiles.push({ from: 'enemy', x: e.x, y: e.y, vx: Math.cos(a) * 280, vy: Math.sin(a) * 280, r: 8, dmg: e.dmg * 0.85, color: col, life: 2.2 });
+          }
+          telegraphs.push({ x: player.x, y: player.y, r: 72, dmg: e.dmg * 1.3, color: col, life: 0.95, maxLife: 0.95 });
+        } else if (e.type === 'doom') {
+          // Doctor Doom Multi-Phase Signature Attacks!
+          const count = e.phase === 3 ? 12 : (e.phase === 2 ? 8 : 0);
+          const col = e.phase === 3 ? '#facc15' : '#10b981';
+          for (let k = 0; k < count; k++) {
+            const a = animClock + (Math.PI * 2 * k) / count;
+            projectiles.push({ from: 'enemy', x: e.x, y: e.y, vx: Math.cos(a) * 330, vy: Math.sin(a) * 330, r: 9, dmg: e.dmg * 0.9, color: col, life: 2.2 });
+          }
+          const strikes = e.phase === 3 ? 3 : 1;
+          for (let k = 0; k < strikes; k++) {
+            telegraphs.push({ x: player.x + (Math.random() - 0.5) * 150, y: player.y + (Math.random() - 0.5) * 150, r: 72, dmg: e.dmg * 1.35, color: col, life: 0.9, maxLife: 0.9 });
+          }
+        } else {
+          // Sentinel Prime & Spider Boss: 2 targeted sky strikes
+          for (let k = 0; k < 2; k++) {
+            telegraphs.push({ x: player.x + (Math.random() - 0.5) * 130, y: player.y + (Math.random() - 0.5) * 130, r: 68, dmg: e.dmg * 1.3, color: '#ef4444', life: 0.95, maxLife: 0.95 });
+          }
         }
       }
     }
@@ -1930,11 +2031,15 @@
         pk.y += ((player.y - pk.y) / distP) * 340 * dt;
       }
       if (distP <= 38) {
-        AudioFX.pickup();
-        if (pk.kind === 'hp') {
+        if (pk.kind === 'xp') {
+          AudioFX.xp();
+          gainXp(pk.val || 22);
+        } else if (pk.kind === 'hp') {
+          AudioFX.pickup();
           player.hp = Math.min(player.maxHp, player.hp + 45);
           spawnText(player.x, player.y - 28, '+45 HP', '#4ade80', 9);
         } else {
+          AudioFX.pickup();
           gainUlt(22);
           spawnText(player.x, player.y - 28, '+ULT', '#facc15', 9);
         }
@@ -1986,6 +2091,7 @@
         }
       } else {
         endlessWave++;
+        if (endlessWave >= 5) unlockAchievement('survivor_5');
         if (endlessWave % 2 === 1) {
           openUpgradeModal(() => { pendingTransition = false; spawnWave(); });
         } else {
@@ -2006,6 +2112,9 @@
     const ultPct = Math.floor(player.ult);
     document.getElementById('hudUltText').textContent = `${ultPct}%`;
     document.getElementById('hudUltBar').style.width = `${ultPct}%`;
+    document.getElementById('hudLevelText').textContent = `NV ${player.level}`;
+    document.getElementById('hudXpText').textContent = `${Math.floor(player.xp)} / ${player.xpNext} XP`;
+    document.getElementById('hudXpBar').style.width = `${Math.min(100, (player.xp / player.xpNext) * 100)}%`;
     document.getElementById('hudScore').textContent = score;
     document.getElementById('hudKills').textContent = kills;
     document.getElementById('hudWaveLabel').textContent = selectedMode === 'story' ? `CAP ${chapterIdx + 1}/8` : `ONDA ${endlessWave}`;
@@ -2156,9 +2265,16 @@
     pickups.forEach(pk => {
       const bob = Math.sin(animClock * 6) * 4;
       ctx.save();
-      ctx.fillStyle = pk.kind === 'hp' ? '#4ade80' : '#facc15';
-      ctx.beginPath(); ctx.arc(pk.x, pk.y + bob, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+      if (pk.kind === 'xp') {
+        ctx.translate(pk.x, pk.y + bob);
+        ctx.fillStyle = pk.val >= 50 ? '#facc15' : '#38bdf8';
+        ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(6, 0); ctx.lineTo(0, 7); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
+      } else {
+        ctx.fillStyle = pk.kind === 'hp' ? '#4ade80' : '#facc15';
+        ctx.beginPath(); ctx.arc(pk.x, pk.y + bob, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+      }
       ctx.restore();
     });
 
@@ -2517,6 +2633,16 @@
       ctx.fillRect(0, 0, w, h);
     }
 
+    // Low-HP Red Danger Vignette Pulse!
+    if (player && player.hp / player.maxHp < 0.3 && isRunning) {
+      const pulse = 0.16 + 0.12 * Math.sin(animClock * 9);
+      const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.max(w, h) * 0.65);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, `rgba(220, 38, 38, ${pulse})`);
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, w, h);
+    }
+
     if (waveBanner > 0 && isRunning) {
       const bAlpha = Math.min(1, waveBanner * 1.4);
       ctx.save();
@@ -2602,11 +2728,13 @@
   // ==================== GAME LIFECYCLE ====================
   function startGame() {
     const def = HEROES.find(h => h.id === selectedHeroId) || HEROES[0];
-    score = 0; kills = 0; combo = 0; comboTimer = 0; chapterIdx = 0; waveInChapter = 1; endlessWave = 1; pendingTransition = false;
+    score = 0; kills = 0; bestCombo = 0; runTime = 0; combo = 0; comboTimer = 0; chapterIdx = 0; waveInChapter = 1; endlessWave = 1; pendingTransition = false;
+    selectedDifficulty = document.getElementById('difficultySelect') ? document.getElementById('difficultySelect').value : 'normal';
+    const syn = allyEnabled ? (TEAM_SYNERGIES[def.team] || { dmgBonus: 0, critBonus: 0, spdBonus: 0, shieldBonus: 0, ultBonus: 0 }) : { dmgBonus: 0, critBonus: 0, spdBonus: 0, shieldBonus: 0, ultBonus: 0 };
 
     runMods = {
-      dmgMult: 1, cdMult: 1, spdMult: 1, ultMult: activeSpells.infult ? 1.6 : 1, magnetMult: 1,
-      lifesteal: 0, critBonus: 0, bonusHp: 0, bonusShield: 0,
+      dmgMult: 1 + syn.dmgBonus, cdMult: 1, spdMult: 1 + syn.spdBonus, ultMult: (activeSpells.infult ? 1.6 : 1) + syn.ultBonus, magnetMult: 1,
+      lifesteal: 0, critBonus: syn.critBonus, bonusHp: 0, bonusShield: syn.shieldBonus,
       vsPowers: activeSpells.arsenal
         ? { garlic: 1, bible: 1, lightning: 1, wand: 0, water: 0, axe: 0 }
         : { garlic: 0, bible: 0, lightning: 0, wand: 0, water: 0, axe: 0 }
@@ -2619,7 +2747,8 @@
 
     player = {
       def, x: ARENA_W / 2, y: ARENA_H / 2 + 160,
-      hp: def.hp, maxHp: def.hp, shield: 0, ult: activeSpells.infult ? 100 : 0,
+      hp: def.hp, maxHp: def.hp, shield: syn.shieldBonus, ult: activeSpells.infult ? 100 : 0,
+      level: 1, xp: 0, xpNext: 100,
       angle: -Math.PI / 2, facingLeft: false, moving: false, walkT: 0,
       cdAtk: 0, cdQ: 0, cdE: 0, cdDash: 0,
       invuln: 0.5, hitFlash: 0, buffTimer: 0,
@@ -2628,6 +2757,7 @@
     };
     if (runMods.vsPowers.bible > 0) syncPermanentBibleOrbitals();
     updateVsPowersHUD();
+    AudioFX.startMusic(false);
 
     document.getElementById('hudHeroName').textContent = def.name;
     document.getElementById('hudHeroRole').textContent = `${def.title} • ${def.team}`;
@@ -2674,17 +2804,26 @@
 
   function endGame(victory) {
     isRunning = false; isPaused = true;
+    AudioFX.stopMusic();
+    if (victory && selectedMode === 'story') unlockAchievement('multiverse_savior');
     if (score > highScore) {
       highScore = score;
       localStorage.setItem('vingadores_doomsday_highscore', String(highScore));
       const hb = document.getElementById('highScoreBadge');
       if (hb) hb.textContent = `RECORDE: ${highScore}`;
     }
+    const mins = Math.floor(runTime / 60), secs = Math.floor(runTime % 60);
+    const diffLabel = (DIFFICULTIES[selectedDifficulty] || DIFFICULTIES.normal).label;
     const modal = document.getElementById('endModal');
     document.getElementById('endTitle').textContent = victory ? 'MULTIVERSO SALVO!' : 'DERROTA';
     document.getElementById('endTitle').className = victory ? 'font-pixel text-lg text-amber-400 mb-2' : 'font-pixel text-lg text-red-500 mb-2';
     document.getElementById('endSubtitle').textContent = victory ? 'Você derrotou o Doutor Destino e impediu o colapso do Multiverso!' : 'As incursões de Destino prevaleceram. Tente novamente com outro herói!';
-    document.getElementById('endStats').innerHTML = `<div>Herói: <strong>${player.def.name}</strong></div><div>Pontuação Final: <strong class="text-amber-300">${score}</strong></div><div>Inimigos Derrotados: <strong class="text-emerald-400">${kills}</strong></div>`;
+    document.getElementById('endStats').innerHTML = `
+      <div>Herói: <strong>${player.def.name}</strong> (NV ${player.level}) • ${diffLabel}</div>
+      <div>Tempo: <strong>${mins}m ${secs}s</strong> • Melhor Combo: <strong class="text-sky-300">${bestCombo}x</strong></div>
+      <div>Inimigos Derrotados: <strong class="text-emerald-400">${kills}</strong></div>
+      <div>Pontuação Final: <strong class="text-amber-300">${score}</strong> (Recorde: ${highScore})</div>
+    `;
     document.getElementById('btnResume').classList.add('hidden');
     modal.classList.remove('hidden');
   }
@@ -2777,13 +2916,42 @@
   document.getElementById('btnRestart').onclick = startGame;
   document.getElementById('btnBackMenu').onclick = () => {
     isRunning = false; isPaused = false;
+    AudioFX.stopMusic();
     document.getElementById('endModal').classList.add('hidden');
     document.getElementById('hudOverlay').classList.add('hidden');
     document.getElementById('startOverlay').classList.remove('hidden');
   };
+  document.getElementById('btnMusic').onclick = () => {
+    const on = AudioFX.toggleMusic();
+    document.getElementById('btnMusic').textContent = `BGM: ${on ? 'ON' : 'OFF'}`;
+  };
   document.getElementById('btnAudio').onclick = () => {
     const on = AudioFX.toggle();
     document.getElementById('btnAudio').textContent = `SOM: ${on ? 'ON' : 'OFF'}`;
+  };
+
+  function renderAchievementsModal() {
+    const el = document.getElementById('achList');
+    document.getElementById('achHeader').textContent = `CONQUISTAS (${unlockedAchievements.size} / ${ACHIEVEMENTS.length})`;
+    el.innerHTML = ACHIEVEMENTS.map(a => {
+      const done = unlockedAchievements.has(a.id);
+      return `
+        <div class="pixel-box p-3 border ${done ? 'border-amber-400 bg-amber-950/35' : 'border-slate-700 bg-slate-900/75 opacity-70'}">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-pixel text-[8px] ${done ? 'text-amber-300' : 'text-slate-400'}">${a.title}</span>
+            <span class="font-pixel text-[7px] ${done ? 'text-emerald-300' : 'text-slate-500'}">${done ? 'OK' : 'LOCK'}</span>
+          </div>
+          <div class="text-xs text-slate-300">${a.desc}</div>
+        </div>
+      `;
+    }).join('');
+  }
+  document.getElementById('btnOpenAchievements').onclick = () => {
+    renderAchievementsModal();
+    document.getElementById('achModal').classList.remove('hidden');
+  };
+  document.getElementById('btnCloseAch').onclick = () => {
+    document.getElementById('achModal').classList.add('hidden');
   };
 
   const joyBase = document.getElementById('touchJoyBase');
@@ -2901,6 +3069,7 @@
     if (sp.kind === 'unlock_doom') {
       activeSpells.doomUnlocked = true;
       localStorage.setItem('vd_spell_doom', '1');
+      unlockAchievement('secret_doom');
       ensureDoomHeroIfUnlocked();
       selectedHeroId = 'doom';
       renderHeroGrid(document.getElementById('teamFilter').value);
