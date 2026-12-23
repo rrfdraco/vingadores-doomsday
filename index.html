@@ -58,7 +58,7 @@
       </div>
 
       <!-- Score / Combo / Ally Mini Strip -->
-      <div class="flex items-center gap-2 text-xs">
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
         <div class="pixel-box bg-slate-950/85 border border-slate-700 px-2.5 py-1 flex items-center gap-2">
           <span class="text-slate-400">PTS</span>
           <span id="hudScore" class="font-pixel text-[9px] text-white">0</span>
@@ -71,6 +71,9 @@
           ALIADO ATIVO
         </div>
       </div>
+
+      <!-- Active Vampire-Survivors Style Marvel Powers Strip -->
+      <div id="vsPowersStrip" class="hidden flex flex-wrap gap-1"></div>
 
       <!-- Combo Counter & Rank -->
       <div id="comboBox" class="hidden pixel-box bg-slate-950/90 border-2 border-amber-400/80 px-2.5 py-1.5 flex items-center justify-between gap-2">
@@ -191,7 +194,7 @@
   <div id="startOverlay" class="fixed inset-0 z-50 flex flex-col p-3 sm:p-5 overflow-hidden">
     <div class="text-center mb-2 shrink-0">
       <div class="inline-block px-3 py-1 bg-emerald-950 border-2 border-emerald-500 font-pixel text-[7px] sm:text-[9px] text-emerald-300 mb-1.5">
-        BUILD v1.5 • HD-2D ULTRA CINEMA EDITION • 26 HERÓIS
+        BUILD v1.6 • VAMPIRE SURVIVORS SPELLS &amp; POWERS EDITION • 26+ HERÓIS
       </div>
       <h1 class="font-pixel text-base sm:text-3xl text-white tracking-wider title-glow">
         VINGADORES: <span class="text-emerald-400">DOOMSDAY</span>
@@ -211,6 +214,9 @@
       </button>
       <button id="toggleAllyBtn" class="pixel-box px-3 py-1.5 border-2 border-fuchsia-400 bg-fuchsia-950/80 font-pixel text-[8px] sm:text-[9px] text-fuchsia-200">
         ALIADO IA: ON
+      </button>
+      <button id="btnOpenSpells" class="pixel-box px-3 py-1.5 border-2 border-amber-400 bg-amber-950/80 hover:bg-amber-900 font-pixel text-[8px] sm:text-[9px] text-amber-200">
+        SPELLS / SEGREDOS
       </button>
       <select id="arenaSelect" class="pixel-box px-2.5 py-1.5 border-2 border-slate-600 bg-slate-900 text-slate-200 text-sm font-bold">
         <option value="latveria">Arena: Cidadela de Latvéria</option>
@@ -309,6 +315,27 @@
         <h2 class="font-pixel text-sm sm:text-base text-white">ESCOLHA 1 APRIMORAMENTO</h2>
       </div>
       <div id="upgradeCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SPELLS / SECRETS MODAL (VAMPIRE SURVIVORS STYLE) ==================== -->
+  <div id="spellsModal" class="hidden fixed inset-0 z-50 bg-slate-950/92 flex items-center justify-center p-4">
+    <div class="pixel-box max-w-2xl w-full max-h-[88vh] bg-slate-950 border-2 border-amber-400 p-5 flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between mb-3 shrink-0">
+        <div>
+          <div class="font-pixel text-[8px] text-amber-400 mb-1">PERGAMINHOS DO MULTIVERSO (ESTILO VAMPIRE SURVIVORS)</div>
+          <h2 class="font-pixel text-sm sm:text-base text-white">SPELLS &amp; CÓDIGOS SECRETOS</h2>
+        </div>
+        <button id="btnCloseSpells" class="pixel-box px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-500 font-pixel text-[8px] text-white">FECHAR</button>
+      </div>
+
+      <div class="flex gap-2 mb-3 shrink-0">
+        <input id="spellInput" type="text" placeholder="Digite um código (ex: victorvondoom, emjupiter, poderinfinito)..." class="flex-1 px-3 py-2 bg-slate-900 border-2 border-slate-600 focus:border-amber-400 outline-none text-sm text-white font-bold" />
+        <button id="btnCastSpell" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 border-2 border-amber-200 font-pixel text-[9px] text-slate-950">ATIVAR</button>
+      </div>
+      <div id="spellFeedback" class="text-xs font-bold text-emerald-300 mb-3 min-h-[18px] shrink-0"></div>
+
+      <div id="spellsList" class="flex-1 overflow-y-auto custom-scroll space-y-2 pr-1"></div>
     </div>
   </div>
 

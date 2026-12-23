@@ -321,14 +321,39 @@ const ENEMY_TYPES = {
   doom: { name: 'DOUTOR DESTINO', hp: 2400, speed: 135, dmg: 30, radius: 32, isBoss: true, ranged: true, multiPhase: true, score: 2500 }
 };
 
-// ==================== ROGUELITE RUN MODS ====================
+// ==================== ROGUELITE POWERS, ARCANAS & DARKANAS (VAMPIRE SURVIVORS x MARVEL) ====================
 const UPGRADE_POOL = [
-  { id: 'dmg', name: 'Núcleo de Vibranium', desc: '+20% de Dano em todos os ataques e poderes.', apply: m => { m.dmgMult += 0.20; } },
-  { id: 'cd', name: 'Acelerador Quântico', desc: '-16% de Tempo de Recarga nas habilidades.', apply: m => { m.cdMult = Math.max(0.48, m.cdMult - 0.16); } },
-  { id: 'spd', name: 'Propulsores Stark', desc: '+15% de Velocidade de Movimento.', apply: m => { m.spdMult += 0.15; } },
-  { id: 'ult', name: 'Joia da Energia', desc: '+30% de Carga da Ultimate (R).', apply: m => { m.ultMult += 0.30; } },
-  { id: 'lifesteal', name: 'Soro Simbionte', desc: 'Recupera 7% do dano causado como HP.', apply: m => { m.lifesteal += 0.07; } },
-  { id: 'crit', name: 'Mira do Gavião', desc: '+14% de Chance de Crítico (1.85x dano).', apply: m => { m.critBonus += 0.14; } },
-  { id: 'hp', name: 'Armadura Uru', desc: '+60 HP Máximo e cura 60 HP imediatamente.', apply: m => { m.bonusHp += 60; } },
-  { id: 'shield', name: 'Barreira de Wakanda', desc: '+50 de Escudo regenerado a cada onda.', apply: m => { m.bonusShield += 50; } }
+  { id: 'vs_garlic', tag: 'CAMPO REPULSOR', color: '#38bdf8', name: 'Campo Repulsor Stark (Garlic)', desc: 'Aura contínua ao seu redor que causa dano constante e empurra inimigos próximos.', apply: m => { m.vsPowers.garlic = (m.vsPowers.garlic || 0) + 1; } },
+  { id: 'vs_bible', tag: 'ANÉIS ORBITAIS', color: '#facc15', name: 'Órbita dos Dez Anéis (King Bible)', desc: 'Anéis dourados permanentes orbitam você triturando inimigos e bloqueando tiros!', apply: m => { m.vsPowers.bible = (m.vsPowers.bible || 0) + 1; } },
+  { id: 'vs_lightning', tag: 'RAIO ASGARD', color: '#60a5fa', name: 'Anel do Trovão (Lightning Ring)', desc: 'A cada 2.2s um raio cai automaticamente do céu sobre inimigos próximos!', apply: m => { m.vsPowers.lightning = (m.vsPowers.lightning || 0) + 1; } },
+  { id: 'vs_wand', tag: 'DRONE REDWING', color: '#ef4444', name: 'Drone Redwing Automático (Magic Wand)', desc: 'Dispara rajadas teleguiadas automáticas no inimigo mais próximo!', apply: m => { m.vsPowers.wand = (m.vsPowers.wand || 0) + 1; } },
+  { id: 'vs_water', tag: 'CHAMAS DO VAZIO', color: '#f97316', name: 'Chamas do Vazio (Santa Water)', desc: 'Conjura poças de fogo arcano periodicamente que queimam hordas no chão.', apply: m => { m.vsPowers.water = (m.vsPowers.water || 0) + 1; } },
+  { id: 'vs_axe', tag: 'STORMBREAKER ARC', color: '#34d399', name: 'Machados do Multiverso (Axe)', desc: 'Lança machados pesados em arco alto que atravessam múltiplos inimigos!', apply: m => { m.vsPowers.axe = (m.vsPowers.axe || 0) + 1; } },
+  { id: 'arcana_crit', tag: 'ARCANA: CRÍTICO', color: '#fde047', name: 'Arcana IX: Olho do Gavião', desc: '+22% Dano, +15% Crítico e críticos geram explosões de luz!', apply: m => { m.dmgMult += 0.22; m.critBonus += 0.15; } },
+  { id: 'darkana_leech', tag: 'DARKANA: SIMBIONTE', color: '#c084fc', name: 'Darkana XV: Fome do Simbionte', desc: '+8% Lifesteal, +35% Carga de Ult e ÍMÃ gigante que puxa orbes de longe!', apply: m => { m.lifesteal += 0.08; m.ultMult += 0.35; m.magnetMult = (m.magnetMult || 1) + 1.5; } },
+  { id: 'arcana_haste', tag: 'ARCANA: QUÂNTICA', color: '#22d3ee', name: 'Arcana IV: Aceleração Quântica', desc: '-18% Tempo de Recarga em todas as habilidades e +15% Velocidade.', apply: m => { m.cdMult = Math.max(0.45, m.cdMult - 0.18); m.spdMult += 0.15; } },
+  { id: 'hp', tag: 'ARMADURA URU', color: '#4ade80', name: 'Armadura de Uru & Vibranium', desc: '+65 HP Máximo, cura 65 HP e +50 Escudo regenerado a cada onda.', apply: m => { m.bonusHp += 65; m.bonusShield += 50; } }
 ];
+
+// ==================== SECRET MARVEL SPELLS (ADAPTED FROM VAMPIRE SURVIVORS SPELLS) ====================
+const MARVEL_SPELLS = [
+  { code: 'victorvondoom', vsRef: 'ablasphemousmockery', title: 'Doutor Destino Jogável', desc: 'Desbloqueia o próprio DOUTOR DESTINO (Deus Imperador) na seleção de heróis!', kind: 'unlock_doom' },
+  { code: 'emjupiter', vsRef: 'onjupiter', title: 'Gravidade de Júpiter', desc: '+25% Velocidade de Movimento, 2x alcance de Ímã, projéteis mais lentos e gravidade puxando para baixo.', kind: 'toggle_jupiter' },
+  { code: 'emmarte', vsRef: 'andmars', title: 'Gravidade de Marte', desc: '+25% Velocidade de Movimento, 2x alcance de Ímã e partículas/orbes flutuando para cima!', kind: 'toggle_mars' },
+  { code: 'giraomultiverso', vsRef: 'spinnn', title: 'Incursão Giratória', desc: 'Aplica um efeito giratório/psicodélico sutil na arena e no HUD!', kind: 'toggle_spin' },
+  { code: 'halloweenmarvel', vsRef: 'spoopyseason', title: 'Temporada Sombria', desc: 'Ativa estética Halloween/Sombria com partículas abóbora e névoa mística!', kind: 'toggle_spoopy' },
+  { code: 'poderinfinito', vsRef: 'everything', title: 'Joias do Infinito', desc: 'Comece com 100% de Ultimate e ganhe +60% de recarga de Ultimate em toda a run!', kind: 'toggle_infult' },
+  { code: 'modogigante', vsRef: 'kamiki', title: 'Partículas Pym Permanentes', desc: 'Seu herói fica em tamanho GIGANTE com pisões sísmicos o tempo inteiro!', kind: 'toggle_giant' },
+  { code: 'arsenalcompleto', vsRef: 'allatonce', title: 'Arsenal dos Vingadores', desc: 'Comece a partida já equipado com Campo Repulsor, Anéis Orbitais e Raio Asgardiano!', kind: 'toggle_arsenal' }
+];
+
+// Secret Unlockable Hero: Doctor Doom!
+const SECRET_DOOM_HERO = {
+  id: 'doom', name: 'DR. DESTINO', title: 'Deus Imperador (Secreto)', team: 'Multiverso', partnerId: 'magneto',
+  style: 'Ciência & Magia', color: '#10b981', hp: 310, speed: 245, dmg: 38, range: 380, cdAtk: 0.28, crit: 0.22,
+  atkType: 'metalShard', atkName: 'Raio Latveriano',
+  qName: 'Mandalas de Destino', qDesc: 'Conjura 5 escudos arcanos verdes orbitando ao seu redor!', qType: 'orbitals', qCd: 5.5,
+  eName: 'Legião de Doombots', eDesc: 'Invoca 2 Doombots aliados que disparam nos inimigos!', eType: 'summonClones', eCd: 7.5,
+  rName: 'VONTADE DE DESTINO!', rDesc: 'Chuva de raios esmeralda/dourados + explosão imperial!', rType: 'bifrost',
+  look: { skin: '#94a3b8', hair: '#047857', primary: '#64748b', secondary: '#1e293b', trim: '#facc15', cape: '#059669', glow: '#10b981' }
+};

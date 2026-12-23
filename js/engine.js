@@ -66,8 +66,23 @@
   let pendingTransition = false;
 
   let runMods = {
-    dmgMult: 1, cdMult: 1, spdMult: 1, ultMult: 1,
-    lifesteal: 0, critBonus: 0, bonusHp: 0, bonusShield: 0
+    dmgMult: 1, cdMult: 1, spdMult: 1, ultMult: 1, magnetMult: 1,
+    lifesteal: 0, critBonus: 0, bonusHp: 0, bonusShield: 0,
+    vsPowers: { garlic: 0, bible: 0, lightning: 0, wand: 0, water: 0, axe: 0 }
+  };
+
+  let vsTimers = { garlic: 0, lightning: 1.5, wand: 0.8, water: 2.2, axe: 1.4 };
+
+  // Active Marvel Spells (Vampire Survivors style)
+  let activeSpells = {
+    doomUnlocked: localStorage.getItem('vd_spell_doom') === '1',
+    jupiter: false,
+    mars: false,
+    spin: false,
+    spoopy: false,
+    infult: false,
+    giant: false,
+    arsenal: false
   };
 
   const keys = {};
@@ -1342,8 +1357,9 @@
       btn.innerHTML = `<div><div class="font-pixel text-[9px] text-amber-300 mb-2">${up.name}</div><p class="text-sm text-slate-300">${up.desc}</p></div><div class="mt-4 font-pixel text-[8px] text-emerald-400">SELECIONAR &gt;</div>`;
       btn.onclick = () => {
         up.apply(runMods);
-        if (up.id === 'hp') { player.maxHp += 60; player.hp = Math.min(player.maxHp, player.hp + 60); }
-        if (up.id === 'shield') { player.shield = Math.min(200, player.shield + 50); }
+        if (up.id === 'hp') { player.maxHp += 65; player.hp = Math.min(player.maxHp, player.hp + 65); player.shield = Math.min(200, player.shield + 50); }
+        if (up.id === 'vs_bible') syncPermanentBibleOrbitals();
+        updateVsPowersHUD();
         AudioFX.pickup();
         modal.classList.add('hidden');
         isPaused = false;
@@ -1378,7 +1394,7 @@
     player.hitFlash = Math.max(0, player.hitFlash - dt);
     player.atkAnim = Math.max(0, (player.atkAnim || 0) - dt);
     player.buffTimer = Math.max(0, player.buffTimer - dt);
-    player.giantTimer = Math.max(0, (player.giantTimer || 0) - dt);
+    player.giantTimer = activeSpells.giant ? 99 : Math.max(0, (player.giantTimer || 0) - dt);
     player.berserkTimer = Math.max(0, (player.berserkTimer || 0) - dt);
     player.stealthTimer = Math.max(0, (player.stealthTimer || 0) - dt);
     player.flameTrailTimer = Math.max(0, (player.flameTrailTimer || 0) - dt);
@@ -1437,6 +1453,7 @@
     if (Math.hypot(touchMove.x, touchMove.y) > 0.1) { mx = touchMove.x; my = touchMove.y; }
 
     const spdMult = runMods.spdMult
+      * ((activeSpells.jupiter || activeSpells.mars) ? 1.25 : 1)
       * (player.buffTimer > 0 ? 1.24 : 1)
       * (player.berserkTimer > 0 ? 1.32 : 1)
       * (player.stealthTimer > 0 ? 1.28 : 1)
@@ -1492,6 +1509,70 @@
         vx: (Math.random() - 0.5) * 18, vy: -48 - Math.random() * 34,
         size: 3, color: '#facc15', life: 0.45, maxLife: 0.45
       });
+    }
+
+    // ==================== VAMPIRE SURVIVORS AUTO-POWERS LOOP ====================
+    const vp = runMods.vsPowers;
+    if (vp.garlic > 0) {
+      vsTimers.garlic -= dt;
+      if (vsTimers.garlic <= 0) {
+        vsTimers.garlic = 0.45;
+        const gRad = 105 + vp.garlic * 18;
+        enemies.forEach(e => {
+          const d = Math.hypot(e.x - player.x, e.y - player.y);
+          if (d <= gRad + e.radius) {
+            damageEnemy(e, 14 + vp.garlic * 8, '#38bdf8');
+            const pa = Math.atan2(e.y - player.y, e.x - player.x);
+            e.x += Math.cos(pa) * 14; e.y += Math.sin(pa) * 14;
+            resolveCollisions(e);
+          }
+        });
+      }
+    }
+    if (vp.lightning > 0 && enemies.length > 0) {
+      vsTimers.lightning -= dt;
+      if (vsTimers.lightning <= 0) {
+        vsTimers.lightning = Math.max(0.7, 2.2 - (vp.lightning - 1) * 0.35);
+        for (let k = 0; k < Math.min(vp.lightning, 3); k++) {
+          const t = enemies[Math.floor(Math.random() * enemies.length)];
+          if (t) spawnSkyLightning(t.x, t.y, 32 + vp.lightning * 14, '#60a5fa', true);
+        }
+      }
+    }
+    if (vp.wand > 0 && enemies.length > 0) {
+      vsTimers.wand -= dt;
+      if (vsTimers.wand <= 0) {
+        vsTimers.wand = Math.max(0.35, 0.9 - (vp.wand - 1) * 0.14);
+        let best = enemies[0], bestD = Infinity;
+        enemies.forEach(e => { const d = Math.hypot(e.x - player.x, e.y - player.y); if (d < bestD) { bestD = d; best = e; } });
+        if (best) {
+          const a = Math.atan2(best.y - player.y, best.x - player.x);
+          projectiles.push({ from: 'player', x: player.x, y: player.y, vx: Math.cos(a) * 680, vy: Math.sin(a) * 680, r: 7, dmg: 22 + vp.wand * 10, color: '#ef4444', pierce: 0, life: 0.85 });
+        }
+      }
+    }
+    if (vp.water > 0 && enemies.length > 0) {
+      vsTimers.water -= dt;
+      if (vsTimers.water <= 0) {
+        vsTimers.water = Math.max(1.4, 3.0 - (vp.water - 1) * 0.35);
+        const t = enemies[Math.floor(Math.random() * enemies.length)];
+        if (t) zones.push({ x: t.x, y: t.y, r: 85 + vp.water * 14, color: '#f97316', dmg: 16 + vp.water * 9, tick: 0, life: 3.6, maxLife: 3.6 });
+      }
+    }
+    if (vp.axe > 0) {
+      vsTimers.axe -= dt;
+      if (vsTimers.axe <= 0) {
+        vsTimers.axe = Math.max(0.8, 1.75 - (vp.axe - 1) * 0.22);
+        for (let k = 0; k < Math.min(vp.axe, 3); k++) {
+          projectiles.push({
+            from: 'player', kind: 'arcAxe', shape: 'axe',
+            x: player.x, y: player.y - 10,
+            vx: (Math.random() - 0.5) * 320 + Math.cos(player.angle) * 160,
+            vy: -420 - Math.random() * 120,
+            r: 15, dmg: 30 + vp.axe * 12, color: '#34d399', pierce: 5, hitSet: new Set(), life: 1.5
+          });
+        }
+      }
     }
 
     // Orbitals Update (damage enemies + block enemy shots!)
@@ -1680,10 +1761,13 @@
 
       if (p.kind === 'pymDisc') {
         p.r = Math.min(p.maxR || 22, p.r + 30 * dt);
+      } else if (p.kind === 'arcAxe') {
+        p.vy += 680 * dt; // Parabolic Vampire Survivors Axe gravity!
       } else if (p.kind === 'flame' && Math.random() < 0.6) {
         particles.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 40, vy: -30, size: 4, color: '#fde047', life: 0.18, maxLife: 0.18 });
       }
-      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      const projSpdFactor = (activeSpells.jupiter || activeSpells.mars) ? 0.65 : 1;
+      p.x += p.vx * projSpdFactor * dt; p.y += p.vy * projSpdFactor * dt; p.life -= dt;
       const isReturnable = p.kind === 'boomerang' || p.kind === 'ricochet';
       const hitWall = p.x < 24 || p.x > ARENA_W - 24 || p.y < 24 || p.y > ARENA_H - 24 || (!isReturnable && pointHitsObstacle(p.x, p.y));
       if (p.life <= 0 || hitWall) {
@@ -1782,7 +1866,15 @@
     for (let i = pickups.length - 1; i >= 0; i--) {
       const pk = pickups[i];
       pk.life -= dt;
-      if (Math.hypot(player.x - pk.x, player.y - pk.y) <= 38) {
+      if (activeSpells.jupiter) pk.y = Math.min(ARENA_H - 40, pk.y + 42 * dt);
+      if (activeSpells.mars) pk.y = Math.max(40, pk.y - 42 * dt);
+      const magnetRange = 95 * (runMods.magnetMult || 1) * ((activeSpells.jupiter || activeSpells.mars) ? 2 : 1);
+      const distP = Math.hypot(player.x - pk.x, player.y - pk.y);
+      if (distP < magnetRange && distP > 1) {
+        pk.x += ((player.x - pk.x) / distP) * 340 * dt;
+        pk.y += ((player.y - pk.y) / distP) * 340 * dt;
+      }
+      if (distP <= 38) {
         AudioFX.pickup();
         if (pk.kind === 'hp') {
           player.hp = Math.min(player.maxHp, player.hp + 45);
@@ -1802,7 +1894,13 @@
     for (let i = lightningArcs.length - 1; i >= 0; i--) { lightningArcs[i].life -= dt; if (lightningArcs[i].life <= 0) lightningArcs.splice(i, 1); }
     for (let i = skyStrikes.length - 1; i >= 0; i--) { skyStrikes[i].life -= dt; if (skyStrikes[i].life <= 0) skyStrikes.splice(i, 1); }
     for (let i = afterimages.length - 1; i >= 0; i--) { afterimages[i].life -= dt; if (afterimages[i].life <= 0) afterimages.splice(i, 1); }
-    for (let i = particles.length - 1; i >= 0; i--) { const pt = particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; if (pt.life <= 0) particles.splice(i, 1); }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      if (activeSpells.jupiter) pt.vy += 260 * dt;
+      if (activeSpells.mars) pt.vy -= 260 * dt;
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
     for (let i = floatingTexts.length - 1; i >= 0; i--) { const ft = floatingTexts[i]; ft.y += ft.vy * dt; ft.life -= dt; if (ft.life <= 0) floatingTexts.splice(i, 1); }
     for (let i = decals.length - 1; i >= 0; i--) { decals[i].life -= dt; if (decals[i].life <= 0) decals.splice(i, 1); }
     for (let i = lightFlashes.length - 1; i >= 0; i--) { lightFlashes[i].life -= dt; if (lightFlashes[i].life <= 0) lightFlashes.splice(i, 1); }
@@ -1912,6 +2010,11 @@
     const shakeY = camera.shake > 0 ? (Math.random() - 0.5) * camera.shake : 0;
 
     ctx.save();
+    if (activeSpells.spin) {
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate(Math.sin(animClock * 0.9) * 0.08);
+      ctx.translate(-w / 2, -h / 2);
+    }
     ctx.translate(Math.round(w / 2 - camera.x + shakeX), Math.round(h / 2 - camera.y + shakeY));
 
     if (floorCanvas) ctx.drawImage(floorCanvas, 0, 0);
@@ -2083,6 +2186,14 @@
           ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.globalAlpha = 0.65;
           ctx.beginPath(); ctx.arc(Math.round(player.x), Math.round(player.y), 30 * (player.giantTimer > 0 ? 1.7 : 1), 0, Math.PI * 2); ctx.stroke();
         }
+        // Vampire Survivors Garlic / Repulsor Field Visual Aura
+        if (runMods.vsPowers.garlic > 0) {
+          const gRad = 105 + runMods.vsPowers.garlic * 18;
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.globalAlpha = 0.25 + 0.12 * Math.sin(animClock * 8);
+          ctx.beginPath(); ctx.arc(Math.round(player.x), Math.round(player.y), gRad, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.07)'; ctx.fill();
+          ctx.globalAlpha = player.stealthTimer > 0 ? 0.35 : 1;
+        }
         const wf = player.moving ? Math.floor(player.walkT) % 2 : 0;
         const atkP = player.atkAnim > 0 ? Math.sin((player.atkAnim / 0.16) * Math.PI) : 0;
         const lungeX = atkP * Math.cos(player.atkAnimDir || player.angle) * 11;
@@ -2168,7 +2279,7 @@
       }
       ctx.save();
       ctx.translate(Math.round(p.x), Math.round(p.y));
-      if (p.kind === 'boomerang' || p.kind === 'ricochet') {
+      if (p.kind === 'boomerang' || p.kind === 'ricochet' || p.kind === 'arcAxe') {
         ctx.rotate(animClock * 18);
         if (p.shape === 'shield') {
           ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
@@ -2323,7 +2434,7 @@
 
     ctx.globalAlpha = 1;
     particles.forEach(pt => { ctx.fillStyle = pt.color; ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size); });
-    embers.forEach(em => { ctx.fillStyle = em.color; ctx.fillRect(Math.round(em.x), Math.round(em.y), em.size, em.size); });
+    embers.forEach(em => { ctx.fillStyle = activeSpells.spoopy ? (Math.random() < 0.5 ? '#f97316' : '#a855f7') : em.color; ctx.fillRect(Math.round(em.x), Math.round(em.y), em.size, em.size); });
     ctx.restore();
 
     fogWisps.forEach(fw => {
@@ -2438,7 +2549,13 @@
     const def = HEROES.find(h => h.id === selectedHeroId) || HEROES[0];
     score = 0; kills = 0; combo = 0; comboTimer = 0; chapterIdx = 0; waveInChapter = 1; endlessWave = 1; pendingTransition = false;
 
-    runMods = { dmgMult: 1, cdMult: 1, spdMult: 1, ultMult: 1, lifesteal: 0, critBonus: 0, bonusHp: 0, bonusShield: 0 };
+    runMods = {
+      dmgMult: 1, cdMult: 1, spdMult: 1, ultMult: activeSpells.infult ? 1.6 : 1, magnetMult: 1,
+      lifesteal: 0, critBonus: 0, bonusHp: 0, bonusShield: 0,
+      vsPowers: activeSpells.arsenal
+        ? { garlic: 1, bible: 1, lightning: 1, wand: 0, water: 0, axe: 0 }
+        : { garlic: 0, bible: 0, lightning: 0, wand: 0, water: 0, axe: 0 }
+    };
     enemies = []; projectiles = []; elasticArms = []; orbitals = []; clones = []; mines = []; waves = [];
     zones = []; beams = []; lightningArcs = []; telegraphs = [];
     particles = []; slashes = []; afterimages = []; floatingTexts = [];
@@ -2447,13 +2564,15 @@
 
     player = {
       def, x: ARENA_W / 2, y: ARENA_H / 2 + 160,
-      hp: def.hp, maxHp: def.hp, shield: 0, ult: 0,
+      hp: def.hp, maxHp: def.hp, shield: 0, ult: activeSpells.infult ? 100 : 0,
       angle: -Math.PI / 2, facingLeft: false, moving: false, walkT: 0,
       cdAtk: 0, cdQ: 0, cdE: 0, cdDash: 0,
       invuln: 0.5, hitFlash: 0, buffTimer: 0,
-      giantTimer: 0, berserkTimer: 0, stealthTimer: 0, flameTrailTimer: 0,
+      giantTimer: activeSpells.giant ? 99 : 0, berserkTimer: 0, stealthTimer: 0, flameTrailTimer: 0,
       megaBeamTimer: 0, solarStarTimer: 0, elasticSpinTimer: 0
     };
+    if (runMods.vsPowers.bible > 0) syncPermanentBibleOrbitals();
+    updateVsPowersHUD();
 
     document.getElementById('hudHeroName').textContent = def.name;
     document.getElementById('hudHeroRole').textContent = `${def.title} • ${def.team}`;
@@ -2642,6 +2761,148 @@
     requestAnimationFrame(loop);
   }
 
+  // ==================== VAMPIRE SURVIVORS POWERS & SPELLS UI ====================
+  function syncPermanentBibleOrbitals() {
+    orbitals = orbitals.filter(o => !o.permBible);
+    const lvl = runMods.vsPowers.bible || 0;
+    if (lvl <= 0) return;
+    const count = 2 + lvl;
+    for (let i = 0; i < count; i++) {
+      orbitals.push({
+        permBible: true,
+        angle: (Math.PI * 2 * i) / count,
+        radius: 96, speed: 3.6 + lvl * 0.3,
+        dmg: 18 + lvl * 8, color: '#facc15', shape: 'ring',
+        life: 9999, hitCd: 0
+      });
+    }
+  }
+
+  function updateVsPowersHUD() {
+    const strip = document.getElementById('vsPowersStrip');
+    if (!strip) return;
+    const labels = [
+      { key: 'garlic', name: 'REPULSOR', col: 'border-sky-400 text-sky-200' },
+      { key: 'bible', name: 'ANÉIS', col: 'border-amber-400 text-amber-200' },
+      { key: 'lightning', name: 'TROVÃO', col: 'border-blue-400 text-blue-200' },
+      { key: 'wand', name: 'REDWING', col: 'border-red-400 text-red-200' },
+      { key: 'water', name: 'CHAMAS', col: 'border-orange-400 text-orange-200' },
+      { key: 'axe', name: 'MACHADOS', col: 'border-emerald-400 text-emerald-200' }
+    ];
+    const active = labels.filter(l => (runMods.vsPowers[l.key] || 0) > 0);
+    if (active.length === 0) {
+      strip.classList.add('hidden');
+      strip.innerHTML = '';
+      return;
+    }
+    strip.classList.remove('hidden');
+    strip.innerHTML = active.map(l => `<span class="pixel-box bg-slate-950/90 border ${l.col} px-1.5 py-0.5 font-pixel text-[7px]">${l.name} Nv${runMods.vsPowers[l.key]}</span>`).join('');
+  }
+
+  function ensureDoomHeroIfUnlocked() {
+    if (activeSpells.doomUnlocked && !HEROES.some(h => h.id === 'doom')) {
+      HEROES.push(SECRET_DOOM_HERO);
+    }
+  }
+
+  function castSpellCode(raw) {
+    const code = (raw || '').trim().toLowerCase().replace(/\s+/g, '');
+    const sp = MARVEL_SPELLS.find(s => s.code === code || s.vsRef === code);
+    const fb = document.getElementById('spellFeedback');
+    if (!sp) {
+      if (fb) { fb.textContent = 'Código não reconhecido. Clique em um código abaixo ou digite exatamente!'; fb.className = 'text-xs font-bold text-red-400 mb-3 min-h-[18px] shrink-0'; }
+      return;
+    }
+    AudioFX.ult();
+    if (sp.kind === 'unlock_doom') {
+      activeSpells.doomUnlocked = true;
+      localStorage.setItem('vd_spell_doom', '1');
+      ensureDoomHeroIfUnlocked();
+      selectedHeroId = 'doom';
+      renderHeroGrid(document.getElementById('teamFilter').value);
+      updateHeroPreview();
+      fb.textContent = 'SEGREDO DESBLOQUEADO: DOUTOR DESTINO agora é jogável!';
+    } else if (sp.kind === 'toggle_jupiter') {
+      activeSpells.jupiter = !activeSpells.jupiter;
+      if (activeSpells.jupiter) activeSpells.mars = false;
+      fb.textContent = `Gravidade de Júpiter: ${activeSpells.jupiter ? 'ATIVADA' : 'DESATIVADA'}!`;
+    } else if (sp.kind === 'toggle_mars') {
+      activeSpells.mars = !activeSpells.mars;
+      if (activeSpells.mars) activeSpells.jupiter = false;
+      fb.textContent = `Gravidade de Marte: ${activeSpells.mars ? 'ATIVADA' : 'DESATIVADA'}!`;
+    } else if (sp.kind === 'toggle_spin') {
+      activeSpells.spin = !activeSpells.spin;
+      fb.textContent = `Incursão Giratória: ${activeSpells.spin ? 'ATIVADA' : 'DESATIVADA'}!`;
+    } else if (sp.kind === 'toggle_spoopy') {
+      activeSpells.spoopy = !activeSpells.spoopy;
+      fb.textContent = `Temporada Sombria (Halloween): ${activeSpells.spoopy ? 'ATIVADA' : 'DESATIVADA'}!`;
+    } else if (sp.kind === 'toggle_infult') {
+      activeSpells.infult = !activeSpells.infult;
+      fb.textContent = `Joias do Infinito (Ult 100%): ${activeSpells.infult ? 'ATIVADA' : 'DESATIVADA'}!`;
+    } else if (sp.kind === 'toggle_giant') {
+      activeSpells.giant = !activeSpells.giant;
+      fb.textContent = `Modo Gigante Permanente: ${activeSpells.giant ? 'ATIVADO' : 'DESATIVADO'}!`;
+    } else if (sp.kind === 'toggle_arsenal') {
+      activeSpells.arsenal = !activeSpells.arsenal;
+      fb.textContent = `Arsenal dos Vingadores Inicial: ${activeSpells.arsenal ? 'ATIVADO' : 'DESATIVADO'}!`;
+    }
+    fb.className = 'text-xs font-bold text-emerald-300 mb-3 min-h-[18px] shrink-0';
+    renderSpellsList();
+  }
+
+  function renderSpellsList() {
+    const listEl = document.getElementById('spellsList');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    MARVEL_SPELLS.forEach(sp => {
+      const isOn = (sp.kind === 'unlock_doom' && activeSpells.doomUnlocked)
+        || (sp.kind === 'toggle_jupiter' && activeSpells.jupiter)
+        || (sp.kind === 'toggle_mars' && activeSpells.mars)
+        || (sp.kind === 'toggle_spin' && activeSpells.spin)
+        || (sp.kind === 'toggle_spoopy' && activeSpells.spoopy)
+        || (sp.kind === 'toggle_infult' && activeSpells.infult)
+        || (sp.kind === 'toggle_giant' && activeSpells.giant)
+        || (sp.kind === 'toggle_arsenal' && activeSpells.arsenal);
+
+      const row = document.createElement('div');
+      row.className = `pixel-box p-2.5 border ${isOn ? 'border-emerald-400 bg-emerald-950/50' : 'border-slate-700 bg-slate-900/80'} flex items-center justify-between gap-3`;
+      row.innerHTML = `
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-pixel text-[8px] text-amber-300">${sp.code}</span>
+            <span class="text-[11px] text-slate-400">(VS: ${sp.vsRef})</span>
+            ${isOn ? '<span class="font-pixel text-[7px] text-emerald-300">[ATIVO]</span>' : ''}
+          </div>
+          <div class="text-sm font-bold text-white">${sp.title}</div>
+          <div class="text-xs text-slate-300">${sp.desc}</div>
+        </div>
+        <button class="shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-amber-500 hover:text-slate-950 border border-slate-500 font-pixel text-[7px] text-amber-200">
+          ${isOn ? 'ALTERNAR' : 'USAR'}
+        </button>
+      `;
+      row.querySelector('button').onclick = () => {
+        document.getElementById('spellInput').value = sp.code;
+        castSpellCode(sp.code);
+      };
+      listEl.appendChild(row);
+    });
+  }
+
+  document.getElementById('btnOpenSpells').onclick = () => {
+    renderSpellsList();
+    document.getElementById('spellsModal').classList.remove('hidden');
+  };
+  document.getElementById('btnCloseSpells').onclick = () => {
+    document.getElementById('spellsModal').classList.add('hidden');
+  };
+  document.getElementById('btnCastSpell').onclick = () => {
+    castSpellCode(document.getElementById('spellInput').value);
+  };
+  document.getElementById('spellInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') castSpellCode(e.target.value);
+  });
+
+  ensureDoomHeroIfUnlocked();
   initSprites();
   const hbInit = document.getElementById('highScoreBadge');
   if (hbInit) hbInit.textContent = `RECORDE: ${highScore}`;
