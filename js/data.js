@@ -45,7 +45,7 @@ const HEROES = [
   },
   {
     id: 'sam', name: 'CAP. SAM', title: 'Asas, Escudo & Mísseis', team: 'Vingadores', partnerId: 'bucky',
-    style: 'Aéreo Tático', color: '#38bdf8', hp: 245, speed: 262, dmg: 52, range: 360, cdAtk: 1.75, crit: 0.18,
+    style: 'Aéreo Tático', color: '#38bdf8', hp: 245, speed: 262, dmg: 36, range: 360, cdAtk: 0.75, crit: 0.18,
     atkType: 'shieldRicochetBasic', atkName: 'Escudo Ricochete',
     qName: 'Rajada Redwing', qDesc: 'Dispara 5 projéteis táticos rápidos das asas Redwing.', qType: 'spread', qCd: 3.4,
     eName: 'Salva de Mísseis', eDesc: 'Dispara 6 mísseis teleguiados explosivos das asas.', eType: 'homingMissiles', eCd: 6.5,
@@ -334,6 +334,9 @@ const UPGRADE_POOL = [
   { id: 'arcana_haste', tag: 'ARCANA: QUÂNTICA', color: '#22d3ee', name: 'Arcana IV: Aceleração Quântica', desc: '-18% Tempo de Recarga em todas as habilidades e +15% Velocidade.', apply: m => { m.cdMult = Math.max(0.45, m.cdMult - 0.18); m.spdMult += 0.15; } },
   { id: 'hp', tag: 'ARMADURA URU', color: '#4ade80', name: 'Armadura de Uru & Vibranium', desc: '+65 HP Máximo, cura 65 HP e +50 Escudo regenerado a cada onda.', apply: m => { m.bonusHp += 65; m.bonusShield += 50; } }
 ];
+
+// ==================== SECRET DEVELOPER CODE ====================
+const DEV_SECRET_CODE = 'devdoomsday616';
 
 // ==================== SECRET MARVEL SPELLS (ADAPTED FROM VAMPIRE SURVIVORS SPELLS) ====================
 const MARVEL_SPELLS = [

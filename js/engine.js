@@ -73,6 +73,15 @@
 
   let vsTimers = { garlic: 0, lightning: 1.5, wand: 0.8, water: 2.2, axe: 1.4 };
 
+  // Developer Mode State (Locked until secret code is entered!)
+  const devState = {
+    unlocked: false,
+    godMode: false,
+    noCd: false,
+    dmgMult: 1,
+    spdMult: 1
+  };
+
   // Active Marvel Spells (Vampire Survivors style)
   let activeSpells = {
     doomUnlocked: localStorage.getItem('vd_spell_doom') === '1',
@@ -412,7 +421,7 @@
     const berserkMult = player && player.berserkTimer > 0 ? 1.35 : 1;
     const critChance = (player ? player.def.crit : 0.15) + runMods.critBonus + (player && (player.buffTimer > 0 || player.berserkTimer > 0) ? 0.2 : 0);
     const isCrit = Math.random() < critChance;
-    const val = Math.round(rawDmg * runMods.dmgMult * giantMult * berserkMult * (isCrit ? 1.85 : 1));
+    const val = Math.round(rawDmg * runMods.dmgMult * devState.dmgMult * giantMult * berserkMult * (isCrit ? 1.85 : 1));
 
     e.hp -= val;
     e.hitFlash = 0.12;
@@ -469,7 +478,7 @@
   }
 
   function damagePlayer(amount) {
-    if (!player || player.invuln > 0 || player.hp <= 0) return;
+    if (!player || player.invuln > 0 || player.hp <= 0 || devState.godMode) return;
     let dmg = Math.round(amount * (player.giantTimer > 0 ? 0.5 : 1));
     if (player.shield > 0) {
       const absorbed = Math.min(player.shield, dmg);
@@ -1405,10 +1414,10 @@
       if (comboTimer <= 0) combo = 0;
     }
 
-    player.cdAtk = Math.max(0, player.cdAtk - dt);
-    player.cdQ = Math.max(0, player.cdQ - dt);
-    player.cdE = Math.max(0, player.cdE - dt);
-    player.cdDash = Math.max(0, player.cdDash - dt);
+    player.cdAtk = devState.noCd ? 0 : Math.max(0, player.cdAtk - dt);
+    player.cdQ = devState.noCd ? 0 : Math.max(0, player.cdQ - dt);
+    player.cdE = devState.noCd ? 0 : Math.max(0, player.cdE - dt);
+    player.cdDash = devState.noCd ? 0 : Math.max(0, player.cdDash - dt);
     player.invuln = Math.max(0, player.invuln - dt);
     player.hitFlash = Math.max(0, player.hitFlash - dt);
     player.atkAnim = Math.max(0, (player.atkAnim || 0) - dt);
@@ -1472,6 +1481,7 @@
     if (Math.hypot(touchMove.x, touchMove.y) > 0.1) { mx = touchMove.x; my = touchMove.y; }
 
     const spdMult = runMods.spdMult
+      * devState.spdMult
       * ((activeSpells.jupiter || activeSpells.mars) ? 1.25 : 1)
       * (player.buffTimer > 0 ? 1.24 : 1)
       * (player.berserkTimer > 0 ? 1.32 : 1)
@@ -2635,6 +2645,8 @@
     document.getElementById('startOverlay').classList.add('hidden');
     document.getElementById('endModal').classList.add('hidden');
     document.getElementById('hudOverlay').classList.remove('hidden');
+    document.getElementById('btnDevPanel').classList.toggle('hidden', !devState.unlocked);
+    if (!devState.unlocked) document.getElementById('devPanel').classList.add('hidden');
     if (touchEnabled) document.getElementById('touchControls').classList.remove('hidden');
 
     isRunning = true; isPaused = false;
@@ -2723,6 +2735,10 @@
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
     if (!isRunning) return;
+    if (e.code === 'F9' && devState.unlocked) {
+      document.getElementById('devPanel').classList.toggle('hidden');
+      return;
+    }
     if (e.code === 'Escape') togglePause();
     if (isPaused) return;
     if (e.code === 'KeyQ') triggerSkillQ();
@@ -2852,8 +2868,31 @@
 
   function castSpellCode(raw) {
     const code = (raw || '').trim().toLowerCase().replace(/\s+/g, '');
-    const sp = MARVEL_SPELLS.find(s => s.code === code || s.vsRef === code);
     const fb = document.getElementById('spellFeedback');
+
+    // Developer Secret Code unlocks ALL Spells + Developer Control Panel!
+    if (code === DEV_SECRET_CODE) {
+      devState.unlocked = true;
+      AudioFX.ult();
+      document.getElementById('btnDevPanel').classList.remove('hidden');
+      if (fb) {
+        fb.textContent = 'MODO DESENVOLVEDOR ATIVADO! Todos os Spells foram destrancados e o Painel DEV (F9) está liberado!';
+        fb.className = 'text-xs font-bold text-amber-300 mb-3 min-h-[18px] shrink-0';
+      }
+      renderSpellsList();
+      return;
+    }
+
+    if (!devState.unlocked) {
+      AudioFX.hurt();
+      if (fb) {
+        fb.textContent = 'SPELLS LACRADOS! Digite o código secreto de desenvolvedor para destrancar.';
+        fb.className = 'text-xs font-bold text-red-400 mb-3 min-h-[18px] shrink-0';
+      }
+      return;
+    }
+
+    const sp = MARVEL_SPELLS.find(s => s.code === code || s.vsRef === code);
     if (!sp) {
       if (fb) { fb.textContent = 'Código não reconhecido. Clique em um código abaixo ou digite exatamente!'; fb.className = 'text-xs font-bold text-red-400 mb-3 min-h-[18px] shrink-0'; }
       return;
@@ -2899,6 +2938,18 @@
     const listEl = document.getElementById('spellsList');
     if (!listEl) return;
     listEl.innerHTML = '';
+
+    if (!devState.unlocked) {
+      listEl.innerHTML = `
+        <div class="pixel-box bg-slate-900/90 border-2 border-red-500/60 p-6 text-center space-y-2">
+          <div class="font-pixel text-xs text-red-400">ACESSO LACRADO</div>
+          <p class="text-sm text-slate-300">Os Pergaminhos do Multiverso e o Modo Desenvolvedor estão protegidos por selo arcano.</p>
+          <p class="text-xs text-amber-300">Insira o código secreto de desenvolvedor acima para destrancar todos os Spells e liberar o painel DEV (F9).</p>
+        </div>
+      `;
+      return;
+    }
+
     MARVEL_SPELLS.forEach(sp => {
       const isOn = (sp.kind === 'unlock_doom' && activeSpells.doomUnlocked)
         || (sp.kind === 'toggle_jupiter' && activeSpells.jupiter)
@@ -2946,6 +2997,65 @@
   document.getElementById('spellInput').addEventListener('keydown', e => {
     if (e.key === 'Enter') castSpellCode(e.target.value);
   });
+
+  // ==================== DEVELOPER MODE PANEL HANDLERS ====================
+  document.getElementById('btnDevPanel').onclick = () => {
+    document.getElementById('devPanel').classList.toggle('hidden');
+  };
+  document.getElementById('btnCloseDev').onclick = () => {
+    document.getElementById('devPanel').classList.add('hidden');
+  };
+  document.getElementById('devGodBtn').onclick = () => {
+    devState.godMode = !devState.godMode;
+    const b = document.getElementById('devGodBtn');
+    b.textContent = `GOD: ${devState.godMode ? 'ON' : 'OFF'}`;
+    b.className = devState.godMode
+      ? 'px-2 py-1 bg-emerald-700 border border-emerald-300 font-bold text-[11px] text-white'
+      : 'px-2 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold text-[11px] text-slate-200';
+  };
+  document.getElementById('devNoCdBtn').onclick = () => {
+    devState.noCd = !devState.noCd;
+    const b = document.getElementById('devNoCdBtn');
+    b.textContent = `NO CD: ${devState.noCd ? 'ON' : 'OFF'}`;
+    b.className = devState.noCd
+      ? 'px-2 py-1 bg-sky-700 border border-sky-300 font-bold text-[11px] text-white'
+      : 'px-2 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold text-[11px] text-slate-200';
+  };
+  document.getElementById('devFullUltBtn').onclick = () => {
+    if (player) { player.ult = 100; AudioFX.pickup(); }
+  };
+  document.getElementById('devHealBtn').onclick = () => {
+    if (player) { player.hp = player.maxHp; player.shield = 200; AudioFX.pickup(); spawnText(player.x, player.y - 30, 'MAX HP!', '#4ade80', 10); }
+  };
+  document.getElementById('devNukeBtn').onclick = () => {
+    if (!isRunning) return;
+    enemies.forEach(e => { e.hp = 0; kills++; score += e.score || 60; spawnPixels(e.x, e.y, '#facc15', 14, 220, 5); });
+    enemies = [];
+    AudioFX.explode();
+    camera.shake = 14;
+  };
+  document.getElementById('devUpgradeBtn').onclick = () => {
+    if (isRunning && !isPaused) openUpgradeModal(() => {});
+  };
+  document.getElementById('devSpawnBossBtn').onclick = () => {
+    if (!isRunning || !player) return;
+    const bType = document.getElementById('devBossSelect').value;
+    spawnEnemy(bType, Math.max(90, Math.min(ARENA_W - 90, player.x + 220)), Math.max(90, Math.min(ARENA_H - 90, player.y - 120)), 1);
+    AudioFX.bossWarn();
+    showWaveBanner(`DEV SPAWN: ${ENEMY_TYPES[bType].name}!`, 2.2);
+  };
+  const dmgSteps = [1, 2, 5, 10];
+  document.getElementById('devDmgMultBtn').onclick = () => {
+    const idx = (dmgSteps.indexOf(devState.dmgMult) + 1) % dmgSteps.length;
+    devState.dmgMult = dmgSteps[idx];
+    document.getElementById('devDmgMultBtn').textContent = `DANO: ${devState.dmgMult}x`;
+  };
+  const spdSteps = [1, 1.5, 2];
+  document.getElementById('devSpdMultBtn').onclick = () => {
+    const idx = (spdSteps.indexOf(devState.spdMult) + 1) % spdSteps.length;
+    devState.spdMult = spdSteps[idx];
+    document.getElementById('devSpdMultBtn').textContent = `VEL: ${devState.spdMult}x`;
+  };
 
   ensureDoomHeroIfUnlocked();
   initSprites();
