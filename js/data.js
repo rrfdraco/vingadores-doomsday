@@ -261,7 +261,7 @@ const HEROES = [
   }
 ];
 
-// ==================== STORY MODE (5 CHAPTERS) ====================
+// ==================== STORY MODE (4 CHAPTERS) ====================
 const STORY_CHAPTERS = [
   {
     chapter: 1, arena: 'latveria', title: 'A QUEDA DE LATVÉRIA',
@@ -279,12 +279,7 @@ const STORY_CHAPTERS = [
     boss: 'vespera', bossTitle: 'VESPERA & MORRIGA', waves: 2
   },
   {
-    chapter: 4, arena: 'xmansion', title: 'MESTRE DO MAGNETISMO',
-    desc: 'Na Mansão X, Magneto acredita que apenas o plano de Destino salvará os mutantes da extinção. Vença o duelo magnético!',
-    boss: 'magneto_boss', bossTitle: 'MAGNETO (GUARDIÃO)', waves: 3
-  },
-  {
-    chapter: 5, arena: 'latveria', title: 'DOOMSDAY: O TRONO DE DESTINO',
+    chapter: 4, arena: 'latveria', title: 'DOOMSDAY: O TRONO DE DESTINO',
     desc: 'O confronto final. Victor Von Doom fundiu ciência, magia e o poder do Multiverso em 3 fases apocalípticas!',
     boss: 'doom', bossTitle: 'DOUTOR DESTINO (DEUS IMPERADOR)', waves: 3
   }
@@ -299,7 +294,6 @@ const ENEMY_TYPES = {
   malcora: { name: 'MALCORA', hp: 1150, speed: 125, dmg: 24, radius: 28, isBoss: true, ranged: true, score: 900 },
   vespera: { name: 'VESPERA', hp: 1250, speed: 130, dmg: 25, radius: 28, isBoss: true, ranged: true, score: 950 },
   morriga: { name: 'MORRIGA', hp: 1200, speed: 135, dmg: 24, radius: 28, isBoss: true, ranged: true, score: 950 },
-  magneto_boss: { name: 'MAGNETO', hp: 1450, speed: 130, dmg: 27, radius: 28, isBoss: true, ranged: true, score: 1200 },
   doom: { name: 'DOUTOR DESTINO', hp: 2400, speed: 135, dmg: 30, radius: 32, isBoss: true, ranged: true, multiPhase: true, score: 2500 }
 };
 

@@ -404,14 +404,6 @@ function initSprites() {
     SPRITES[h.id] = createSpriteFrames(h.id, h.look);
   });
 
-  const bossCloneMap = {
-    magneto_boss: 'magneto'
-  };
-  Object.keys(bossCloneMap).forEach(bk => {
-    const base = HEROES.find(h => h.id === bossCloneMap[bk]);
-    SPRITES[bk] = createSpriteFrames(bk, Object.assign({}, base.look, { glow: '#ef4444' }));
-  });
-
   SPRITES.doombot = createSpriteFrames('doombot', {
     skin: '#94a3b8', hair: '#065f46', primary: '#475569', secondary: '#1e293b', trim: '#10b981', cape: '#065f46', glow: '#34d399'
   }, { hood: true });

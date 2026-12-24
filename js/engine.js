@@ -1369,7 +1369,7 @@
     } else {
       showWaveBanner(`ARENA INFINITA • ONDA ${endlessWave}`);
       if (endlessWave % 3 === 0) {
-        const bossKeys = ['sentinel', 'malcora', 'vespera', 'morriga', 'magneto_boss', 'doom'];
+        const bossKeys = ['sentinel', 'malcora', 'vespera', 'morriga', 'doom'];
         const bKey = bossKeys[(Math.floor(endlessWave / 3) - 1) % bossKeys.length];
         spawnEnemy(bKey, ARENA_W / 2, 240, scaleMult * 0.9);
         AudioFX.bossWarn();
@@ -1805,16 +1805,7 @@
       // UNIQUE BOSS SPECIAL PATTERNS!
       if (e.isBoss && e.specialCd <= 0 && e.slowTimer <= 0.1) {
         e.specialCd = e.phase === 3 ? 2.5 : 3.8;
-        if (e.type === 'magneto_boss') {
-          // Magnetic Pull + 10 Metallic Shards in 360°!
-          player.x += (e.x - player.x) * 0.22; player.y += (e.y - player.y) * 0.22;
-          resolveCollisions(player);
-          spawnText(e.x, e.y - 34, 'MAGNETISMO!', '#c084fc', 9);
-          for (let k = 0; k < 10; k++) {
-            const a = (Math.PI * 2 * k) / 10;
-            projectiles.push({ from: 'enemy', x: e.x, y: e.y, vx: Math.cos(a) * 320, vy: Math.sin(a) * 320, r: 8, dmg: e.dmg * 0.9, color: '#c084fc', life: 2.0 });
-          }
-        } else if (e.type === 'vespera' || e.type === 'morriga' || e.type === 'malcora') {
+        if (e.type === 'vespera' || e.type === 'morriga' || e.type === 'malcora') {
           // Witch Bullet-Hell Ring + Fire/Void Telegraph
           const col = e.type === 'malcora' ? '#f97316' : (e.type === 'vespera' ? '#c084fc' : '#34d399');
           for (let k = 0; k < 8; k++) {
@@ -2289,8 +2280,7 @@
     renderList.forEach(item => {
       if (item.kind === 'enemy') {
         const e = item.data;
-        const isHeroBoss = e.type === 'magneto_boss';
-        const sc = e.type === 'doom' ? 2.4 : (e.type === 'sentinel' ? 2.3 : (isHeroBoss ? 2.4 : (e.isBoss ? 2.2 : 2.1)));
+        const sc = e.type === 'doom' ? 2.4 : (e.type === 'sentinel' ? 2.3 : (e.isBoss ? 2.2 : 2.1));
         const wf = Math.floor(e.walkT) % 2;
 
         if (e.isBoss) {
