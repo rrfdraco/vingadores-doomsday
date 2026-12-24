@@ -405,9 +405,6 @@ function initSprites() {
   });
 
   const bossCloneMap = {
-    tobey_boss: 'tobey',
-    cyclops_boss: 'cyclops',
-    nightcrawler_boss: 'nightcrawler',
     magneto_boss: 'magneto'
   };
   Object.keys(bossCloneMap).forEach(bk => {

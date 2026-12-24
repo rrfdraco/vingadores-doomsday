@@ -261,7 +261,7 @@ const HEROES = [
   }
 ];
 
-// ==================== STORY MODE (8 CHAPTERS) ====================
+// ==================== STORY MODE (5 CHAPTERS) ====================
 const STORY_CHAPTERS = [
   {
     chapter: 1, arena: 'latveria', title: 'A QUEDA DE LATVÉRIA',
@@ -269,37 +269,22 @@ const STORY_CHAPTERS = [
     boss: 'sentinel', bossTitle: 'SENTINELA PRIME', waves: 2
   },
   {
-    chapter: 2, arena: 'xmansion', title: 'INCURSÃO NA MANSÃO X',
-    desc: 'O universo mutante colide com a Terra-616. Ciclope, desorientado pela ilusão de Destino, protege a Mansão a qualquer custo.',
-    boss: 'cyclops_boss', bossTitle: 'CICLOPE (INCURSÃO)', waves: 2
-  },
-  {
-    chapter: 3, arena: 'xmansion', title: 'SOMBRAS DO TELEPORTE',
-    desc: 'Noturno foi envolvido por energia do Vazio e embosca os Vingadores nos jardins da Mansão X.',
-    boss: 'nightcrawler_boss', bossTitle: 'NOTURNO (SOMBRIO)', waves: 2
-  },
-  {
-    chapter: 4, arena: 'void', title: 'AS BRUXAS DO VAZIO: MALCORA',
-    desc: 'No coração do Vazio, a primeira das três bruxas do caos, Malcora, ergue chamas abissais para selar os heróis.',
+    chapter: 2, arena: 'void', title: 'AS BRUXAS DO VAZIO: MALCORA',
+    desc: 'No coração do Vazio, a primeira das bruxas do caos, Malcora, ergue chamas abissais para selar os heróis.',
     boss: 'malcora', bossTitle: 'MALCORA, BRUXA DO FOGO', waves: 2
   },
   {
-    chapter: 5, arena: 'void', title: 'VESPERA E MORRIGA',
+    chapter: 3, arena: 'void', title: 'VESPERA E MORRIGA',
     desc: 'Vespera do Eclipse e Morriga das Sombras unem forças para drenar a energia do Multiverso.',
-    boss: 'vespera', bossTitle: 'VESPERA DO ECLIPSE', waves: 2
+    boss: 'vespera', bossTitle: 'VESPERA & MORRIGA', waves: 2
   },
   {
-    chapter: 6, arena: 'latveria', title: 'TEIAS ROMPIDAS',
-    desc: 'Manipulado pelo feitiço de Destino, o Homem-Aranha de outra realidade surge para impedir o avanço até o trono.',
-    boss: 'tobey_boss', bossTitle: 'SPIDER-MAN (CORROMPIDO)', waves: 2
-  },
-  {
-    chapter: 7, arena: 'xmansion', title: 'MESTRE DO MAGNETISMO',
-    desc: 'Magneto acredita que apenas o plano de Destino salvará os mutantes da extinção. Vença o duelo magnético!',
+    chapter: 4, arena: 'xmansion', title: 'MESTRE DO MAGNETISMO',
+    desc: 'Na Mansão X, Magneto acredita que apenas o plano de Destino salvará os mutantes da extinção. Vença o duelo magnético!',
     boss: 'magneto_boss', bossTitle: 'MAGNETO (GUARDIÃO)', waves: 3
   },
   {
-    chapter: 8, arena: 'latveria', title: 'DOOMSDAY: O TRONO DE DESTINO',
+    chapter: 5, arena: 'latveria', title: 'DOOMSDAY: O TRONO DE DESTINO',
     desc: 'O confronto final. Victor Von Doom fundiu ciência, magia e o poder do Multiverso em 3 fases apocalípticas!',
     boss: 'doom', bossTitle: 'DOUTOR DESTINO (DEUS IMPERADOR)', waves: 3
   }
@@ -314,9 +299,6 @@ const ENEMY_TYPES = {
   malcora: { name: 'MALCORA', hp: 1150, speed: 125, dmg: 24, radius: 28, isBoss: true, ranged: true, score: 900 },
   vespera: { name: 'VESPERA', hp: 1250, speed: 130, dmg: 25, radius: 28, isBoss: true, ranged: true, score: 950 },
   morriga: { name: 'MORRIGA', hp: 1200, speed: 135, dmg: 24, radius: 28, isBoss: true, ranged: true, score: 950 },
-  tobey_boss: { name: 'SPIDER-MAN (CORROMPIDO)', hp: 1200, speed: 165, dmg: 22, radius: 26, isBoss: true, ranged: true, score: 1000 },
-  cyclops_boss: { name: 'CICLOPE (INCURSÃO)', hp: 1050, speed: 135, dmg: 23, radius: 26, isBoss: true, ranged: true, score: 850 },
-  nightcrawler_boss: { name: 'NOTURNO (SOMBRIO)', hp: 1100, speed: 175, dmg: 22, radius: 26, isBoss: true, ranged: false, score: 900 },
   magneto_boss: { name: 'MAGNETO', hp: 1450, speed: 130, dmg: 27, radius: 28, isBoss: true, ranged: true, score: 1200 },
   doom: { name: 'DOUTOR DESTINO', hp: 2400, speed: 135, dmg: 30, radius: 32, isBoss: true, ranged: true, multiPhase: true, score: 2500 }
 };
@@ -385,6 +367,6 @@ const ACHIEVEMENTS = [
   { id: 'archmage', title: 'Build Imparável', desc: 'Acumule 3 poderes automáticos Vampire Survivors na mesma run.' },
   { id: 'level_5', title: 'Evolução Máxima', desc: 'Alcance o Nível 5 coletando gemas de XP.' },
   { id: 'survivor_5', title: 'Sobrevivente', desc: 'Chegue à Onda 5 na Arena Infinita.' },
-  { id: 'multiverse_savior', title: 'Salvador do Multiverso', desc: 'Derrote o Doutor Destino no Capítulo 8 do Modo História.' },
+  { id: 'multiverse_savior', title: 'Salvador do Multiverso', desc: 'Derrote o Doutor Destino no Capítulo Final do Modo História.' },
   { id: 'secret_doom', title: 'Acesso Imperial', desc: 'Desbloqueie o Doutor Destino jogável via Spell secreto.' }
 ];

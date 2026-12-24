@@ -1362,14 +1362,14 @@
       showWaveBanner(`CAPÍTULO ${ch.chapter} • ONDA ${waveInChapter}/${ch.waves}`);
       if (waveInChapter === ch.waves) {
         spawnEnemy(ch.boss, ARENA_W / 2, 240, 1 + chapterIdx * 0.08);
-        if (ch.chapter === 5) spawnEnemy('morriga', ARENA_W / 2 + 160, 260, 0.9);
+        if (ch.chapter === 3) spawnEnemy('morriga', ARENA_W / 2 + 160, 260, 0.9);
         AudioFX.bossWarn();
         showWaveBanner(`CHEFE: ${ch.bossTitle}!`, 3.2);
       }
     } else {
       showWaveBanner(`ARENA INFINITA • ONDA ${endlessWave}`);
       if (endlessWave % 3 === 0) {
-        const bossKeys = ['sentinel', 'cyclops_boss', 'nightcrawler_boss', 'malcora', 'vespera', 'tobey_boss', 'magneto_boss', 'doom'];
+        const bossKeys = ['sentinel', 'malcora', 'vespera', 'morriga', 'magneto_boss', 'doom'];
         const bKey = bossKeys[(Math.floor(endlessWave / 3) - 1) % bossKeys.length];
         spawnEnemy(bKey, ARENA_W / 2, 240, scaleMult * 0.9);
         AudioFX.bossWarn();
@@ -1802,24 +1802,10 @@
         damagePlayer(e.dmg);
       }
 
-      // UNIQUE BOSS SPECIAL PATTERNS FOR ALL 8 BOSSES!
+      // UNIQUE BOSS SPECIAL PATTERNS!
       if (e.isBoss && e.specialCd <= 0 && e.slowTimer <= 0.1) {
         e.specialCd = e.phase === 3 ? 2.5 : 3.8;
-        if (e.type === 'nightcrawler_boss') {
-          // Teleport behind player with BAMF!
-          spawnPixels(e.x, e.y, '#c084fc', 16, 170, 5);
-          e.x = Math.max(80, Math.min(ARENA_W - 80, player.x - Math.cos(player.angle) * 110));
-          e.y = Math.max(80, Math.min(ARENA_H - 80, player.y - Math.sin(player.angle) * 110));
-          resolveCollisions(e);
-          spawnText(e.x, e.y - 30, 'BAMF!', '#c084fc', 10);
-          slashes.push({ x: e.x, y: e.y, r: 95, ring: true, color: '#a855f7', life: 0.25, maxLife: 0.25 });
-        } else if (e.type === 'cyclops_boss') {
-          // Ruby optic beam sweep!
-          const a = Math.atan2(player.y - e.y, player.x - e.x);
-          const ex = e.x + Math.cos(a) * 520, ey = e.y + Math.sin(a) * 520;
-          beams.push({ x1: e.x, y1: e.y, x2: ex, y2: ey, color: '#ef4444', width: 16, life: 0.3, maxLife: 0.3 });
-          if (distPointToSegment(player.x, player.y, e.x, e.y, ex, ey) <= 30) damagePlayer(e.dmg * 1.25);
-        } else if (e.type === 'magneto_boss') {
+        if (e.type === 'magneto_boss') {
           // Magnetic Pull + 10 Metallic Shards in 360°!
           player.x += (e.x - player.x) * 0.22; player.y += (e.y - player.y) * 0.22;
           resolveCollisions(player);
@@ -1849,7 +1835,7 @@
             telegraphs.push({ x: player.x + (Math.random() - 0.5) * 150, y: player.y + (Math.random() - 0.5) * 150, r: 72, dmg: e.dmg * 1.35, color: col, life: 0.9, maxLife: 0.9 });
           }
         } else {
-          // Sentinel Prime & Spider Boss: 2 targeted sky strikes
+          // Sentinel Prime: laser sweep + 2 targeted sky strikes
           for (let k = 0; k < 2; k++) {
             telegraphs.push({ x: player.x + (Math.random() - 0.5) * 130, y: player.y + (Math.random() - 0.5) * 130, r: 68, dmg: e.dmg * 1.3, color: '#ef4444', life: 0.95, maxLife: 0.95 });
           }
@@ -2117,7 +2103,7 @@
     document.getElementById('hudXpBar').style.width = `${Math.min(100, (player.xp / player.xpNext) * 100)}%`;
     document.getElementById('hudScore').textContent = score;
     document.getElementById('hudKills').textContent = kills;
-    document.getElementById('hudWaveLabel').textContent = selectedMode === 'story' ? `CAP ${chapterIdx + 1}/8` : `ONDA ${endlessWave}`;
+    document.getElementById('hudWaveLabel').textContent = selectedMode === 'story' ? `CAP ${chapterIdx + 1}/${STORY_CHAPTERS.length}` : `ONDA ${endlessWave}`;
 
     // Combo Box Update
     const cBox = document.getElementById('comboBox');
@@ -2303,7 +2289,7 @@
     renderList.forEach(item => {
       if (item.kind === 'enemy') {
         const e = item.data;
-        const isHeroBoss = e.type === 'tobey_boss' || e.type === 'cyclops_boss' || e.type === 'nightcrawler_boss' || e.type === 'magneto_boss';
+        const isHeroBoss = e.type === 'magneto_boss';
         const sc = e.type === 'doom' ? 2.4 : (e.type === 'sentinel' ? 2.3 : (isHeroBoss ? 2.4 : (e.isBoss ? 2.2 : 2.1)));
         const wf = Math.floor(e.walkT) % 2;
 
