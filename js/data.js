@@ -48,26 +48,26 @@ const ARENA_THEMES = {
 const HEROES = [
   {
     id: 'ironman', name: 'HOMEM DE FERRO', title: 'Armadura Mark 85', team: 'Vingadores', partnerId: 'warmachine',
-    style: 'Repulsores & Mísseis', color: '#ef4444', hp: 255, speed: 256, dmg: 26, range: 380, cdAtk: 0.27, crit: 0.19,
-    atkType: 'twinShot', atkName: 'Raios Repulsores',
+    style: 'Repulsores & Armaduras', color: '#38bdf8', hp: 255, speed: 256, dmg: 30, range: 380, cdAtk: 0.28, crit: 0.19,
+    atkType: 'repulsorBlast', atkName: 'Raios Repulsores',
     qName: 'Unibeam Stark', qDesc: 'Dispara um feixe azul massivo do Reator Arc no peito!', qType: 'beam', qCd: 3.8,
     eName: 'Micro-Mísseis', eDesc: 'Lança 5 micro-mísseis teleguiados dos ombros da armadura.', eType: 'homingMissiles', eCd: 6.4,
-    rName: 'Protocolo Festa em Casa', rDesc: 'Chuva de 18 mísseis Stark + Drone auxiliar + escudo máximo!', rType: 'missileBarrage',
+    rName: 'Protocolo Festa em Casa', rDesc: 'Invoca 3 Armaduras Mark autônomas + salva de 12 mísseis Stark!', rType: 'houseParty',
     look: { skin: '#ef4444', hair: '#dc2626', primary: '#dc2626', secondary: '#b91c1c', trim: '#facc15', glow: '#38bdf8' }
   },
   {
     id: 'hawkeye', name: 'GAVIÃO ARQUEIRO', title: 'Mestre do Arco', team: 'Vingadores', partnerId: 'blackwidow',
-    style: 'Flechas Táticas', color: '#a855f7', hp: 225, speed: 256, dmg: 32, range: 420, cdAtk: 0.30, crit: 0.24,
-    atkType: 'pierceLine', atkName: 'Flecha Perfurante',
-    qName: 'Flechas Explosivas', qDesc: 'Dispara leque de 5 flechas explosivas de alta precisão.', qType: 'cardBarrage', qCd: 3.7,
+    style: 'Flechas Táticas', color: '#a855f7', hp: 225, speed: 256, dmg: 32, range: 430, cdAtk: 0.30, crit: 0.24,
+    atkType: 'trickArrow', atkName: 'Flecha Perfurante',
+    qName: 'Flechas Explosivas', qDesc: 'Dispara leque de 5 flechas explosivas de alta precisão.', qType: 'explosiveArrows', qCd: 3.7,
     eName: 'Flecha de Choque', eDesc: 'Arco elétrico que salta entre até 5 inimigos próximos!', eType: 'chainBlast', eCd: 6.2,
     rName: 'Chuva de Flechas Pym', rDesc: 'Tempestade de flechas gigantes explodindo por toda a arena!', rType: 'bifrost',
     look: { skin: '#f1c27d', hair: '#78350f', primary: '#3b0764', secondary: '#1e293b', trim: '#a855f7', glow: '#c084fc' }
   },
   {
     id: 'blackwidow', name: 'VIÚVA NEGRA', title: 'Natasha Romanoff', team: 'Vingadores', partnerId: 'hawkeye',
-    style: 'Espiã Elétrica', color: '#ef4444', hp: 225, speed: 268, dmg: 24, range: 335, cdAtk: 0.26, crit: 0.22,
-    atkType: 'twinShot', atkName: 'Picada da Viúva',
+    style: 'Espiã Elétrica', color: '#38bdf8', hp: 225, speed: 268, dmg: 25, range: 335, cdAtk: 0.25, crit: 0.22,
+    atkType: 'widowBite', atkName: 'Picada da Viúva',
     qName: 'Investida Letal', qDesc: 'Avanço acrobático cortando inimigos com bastões elétricos.', qType: 'katanaDash', qCd: 3.4,
     eName: 'Descarga Dupla', eDesc: 'Choque em cadeia que paralisa até 5 inimigos!', eType: 'chainBlast', eCd: 6.2,
     rName: 'Protocolo Vingadora', rDesc: 'Planta anel de 8 minas elétricas + explosão tática!', rType: 'mineRing',
@@ -84,8 +84,8 @@ const HEROES = [
   },
   {
     id: 'warmachine', name: 'MÁQ. DE COMBATE', title: 'Artilharia Pesada', team: 'Vingadores', partnerId: 'ironman',
-    style: 'Artilharia', color: '#94a3b8', hp: 295, speed: 230, dmg: 26, range: 390, cdAtk: 0.28, crit: 0.17,
-    atkType: 'twinShot', atkName: 'Canhão de Ombro',
+    style: 'Minigun & Mísseis', color: '#f59e0b', hp: 295, speed: 230, dmg: 20, range: 390, cdAtk: 0.27, crit: 0.17,
+    atkType: 'minigunBurst', atkName: 'Minigun de Ombro',
     qName: 'Salva Ex-Wife', qDesc: 'Dispara 5 mísseis teleguiados explosivos de alto calibre.', qType: 'homingMissiles', qCd: 4.3,
     eName: 'Blindagem Pesada', eDesc: 'Pulso explosivo ao redor + reforço de escudo blindado.', eType: 'kineticPulse', eCd: 6.6,
     rName: 'Bombardeio Total', rDesc: 'Enxame de 18 mísseis pesados varrendo o campo de batalha!', rType: 'missileBarrage',
@@ -93,8 +93,8 @@ const HEROES = [
   },
   {
     id: 'starlord', name: 'SENHOR ESTRELAS', title: 'Líder dos Guardiões', team: 'Guardiões', partnerId: 'rocket',
-    style: 'Blasters & Gravidade', color: '#f97316', hp: 235, speed: 262, dmg: 25, range: 350, cdAtk: 0.26, crit: 0.21,
-    atkType: 'twinShot', atkName: 'Blasters Elementais',
+    style: 'Fogo, Gelo & Gravidade', color: '#f97316', hp: 235, speed: 262, dmg: 26, range: 350, cdAtk: 0.26, crit: 0.21,
+    atkType: 'elementBlasters', atkName: 'Blasters Fogo/Gelo',
     qName: 'Mina Gravitacional', qDesc: 'Puxa todos os inimigos próximos para um vórtice e explode!', qType: 'magneticPull', qCd: 4.2,
     eName: 'Ritmo & Granadas', eDesc: 'Recupera HP no ritmo + lança 3 granadas elementais!', eType: 'chimichanga', eCd: 7.2,
     rName: 'Awesome Mix Vol. 3', rDesc: 'Espiral cósmica de 20 disparos elementais explosivos!', rType: 'cardSpiral',
@@ -102,8 +102,8 @@ const HEROES = [
   },
   {
     id: 'rocket', name: 'ROCKET RACCOON', title: 'Gênio Explosivo', team: 'Guardiões', partnerId: 'starlord',
-    style: 'Explosivos Pesados', color: '#fb923c', hp: 215, speed: 266, dmg: 30, range: 365, cdAtk: 0.28, crit: 0.22,
-    atkType: 'explosiveShot', atkName: 'Canhão Plasma',
+    style: 'Canhão de Plasma', color: '#38bdf8', hp: 215, speed: 266, dmg: 32, range: 370, cdAtk: 0.30, crit: 0.22,
+    atkType: 'plasmaCannon', atkName: 'Canhão Plasma',
     qName: 'Campo de Minas', qDesc: 'Planta 3 minas de plasma de altíssimo dano no chão!', qType: 'plantMines', qCd: 4.2,
     eName: 'Mísseis Improvisados', eDesc: 'Lança 5 mísseis teleguiados artesanais explosivos!', eType: 'homingMissiles', eCd: 6.4,
     rName: 'Hadron Enforcer', rDesc: '3 ondas de explosão cósmica gigantesca em toda a arena!', rType: 'supernova',
@@ -111,8 +111,8 @@ const HEROES = [
   },
   {
     id: 'valkyrie', name: 'VALQUÍRIA', title: 'Rei de Nova Asgard', team: 'Vingadores', partnerId: 'thor',
-    style: 'Espada & Lança', color: '#e2e8f0', hp: 265, speed: 258, dmg: 31, range: 96, cdAtk: 0.27, crit: 0.21,
-    atkType: 'clawMelee', atkName: 'Espada Dragonfang',
+    style: 'Espada & Onda', color: '#e2e8f0', hp: 265, speed: 258, dmg: 31, range: 105, cdAtk: 0.28, crit: 0.21,
+    atkType: 'dragonfang', atkName: 'Espada Dragonfang',
     qName: 'Investida Pégaso', qDesc: 'Avança cortando tudo à frente em velocidade asgardiana.', qType: 'katanaDash', qCd: 3.4,
     eName: 'Lança de Asgard', eDesc: 'Arremessa lança dourada bumerangue perfurante.', eType: 'ringBoomerang', eCd: 5.2,
     rName: 'Carga das Valquírias', rDesc: 'Teleporta executando inimigos em sequência com cortes críticos!', rType: 'multiTeleport',

@@ -803,6 +803,93 @@
           if (diff < 1.3) damageEnemy(e, def.dmg, '#38bdf8');
         }
       });
+    } else if (atkType === 'repulsorBlast') {
+      // Iron Man Concussive Blue Repulsor Blast with hand ring flash & knockback!
+      AudioFX.shoot();
+      slashes.push({ x: player.x + Math.cos(ang) * 24, y: player.y + Math.sin(ang) * 24, r: 24, ring: true, color: '#38bdf8', life: 0.12, maxLife: 0.12 });
+      projectiles.push({
+        from: 'player', kind: 'repulsor',
+        x: player.x + Math.cos(ang) * 22, y: player.y + Math.sin(ang) * 22,
+        vx: Math.cos(ang) * 790, vy: Math.sin(ang) * 790,
+        r: 9, dmg: def.dmg, color: '#38bdf8', knockback: 38, explosive: 42, pierce: 0, life: 0.56
+      });
+    } else if (atkType === 'trickArrow') {
+      // Hawkeye Drawn Piercing Arrow!
+      AudioFX.shoot();
+      projectiles.push({
+        from: 'player', kind: 'arrow',
+        x: player.x + Math.cos(ang) * 20, y: player.y + Math.sin(ang) * 20,
+        vx: Math.cos(ang) * 840, vy: Math.sin(ang) * 840,
+        r: 8, dmg: def.dmg, color: '#a855f7', pierce: 3, hitSet: new Set(), life: 0.62
+      });
+    } else if (atkType === 'widowBite') {
+      // Black Widow Electric Stinger Pulses (micro-slow!)
+      AudioFX.shoot();
+      [-1, 1].forEach(side => {
+        const pxOff = -Math.sin(ang) * 9 * side, pyOff = Math.cos(ang) * 9 * side;
+        projectiles.push({
+          from: 'player', kind: 'stinger',
+          x: player.x + Math.cos(ang) * 18 + pxOff, y: player.y + Math.sin(ang) * 18 + pyOff,
+          vx: Math.cos(ang) * 760, vy: Math.sin(ang) * 760,
+          r: 6, dmg: def.dmg * 0.62, color: '#38bdf8', slow: 0.9, pierce: 0, life: 0.48
+        });
+      });
+    } else if (atkType === 'minigunBurst') {
+      // War Machine 3-Round Shoulder Minigun Tracer Burst!
+      AudioFX.shoot();
+      for (let b = -1; b <= 1; b++) {
+        const a = ang + b * 0.09 + (Math.random() - 0.5) * 0.04;
+        projectiles.push({
+          from: 'player', kind: 'tracer',
+          x: player.x + Math.cos(a) * 20, y: player.y + Math.sin(a) * 20,
+          vx: Math.cos(a) * 830, vy: Math.sin(a) * 830,
+          r: 4.5, dmg: def.dmg * 0.56, color: '#facc15', pierce: 0, life: 0.5
+        });
+      }
+    } else if (atkType === 'elementBlasters') {
+      // Star-Lord Alternating Fire (explosive) & Ice (freezing) Dual Blasters!
+      AudioFX.shoot();
+      player.elemToggle = !player.elemToggle;
+      const isIce = player.elemToggle;
+      [-1, 1].forEach(side => {
+        const pxOff = -Math.sin(ang) * 10 * side, pyOff = Math.cos(ang) * 10 * side;
+        projectiles.push({
+          from: 'player', kind: isIce ? 'iceBolt' : 'flame',
+          x: player.x + Math.cos(ang) * 18 + pxOff, y: player.y + Math.sin(ang) * 18 + pyOff,
+          vx: Math.cos(ang) * 740, vy: Math.sin(ang) * 740,
+          r: 7, dmg: def.dmg * 0.64, color: isIce ? '#38bdf8' : '#f97316',
+          slow: isIce ? 2.2 : 0, explosive: isIce ? 0 : 44, pierce: 0, life: 0.52
+        });
+      });
+    } else if (atkType === 'plasmaCannon') {
+      // Rocket Heavy Plasma Orb + Recoil Kick!
+      AudioFX.explode();
+      projectiles.push({
+        from: 'player', kind: 'plasmaOrb',
+        x: player.x + Math.cos(ang) * 24, y: player.y + Math.sin(ang) * 24,
+        vx: Math.cos(ang) * 620, vy: Math.sin(ang) * 620,
+        r: 12, dmg: def.dmg, color: '#38bdf8', explosive: 72, pierce: 0, life: 0.65
+      });
+      player.x -= Math.cos(ang) * 10; player.y -= Math.sin(ang) * 10;
+      resolveCollisions(player);
+    } else if (atkType === 'dragonfang') {
+      // Valkyrie Wide Sword Slash + Forward Crescent Energy Wave!
+      AudioFX.slash();
+      slashes.push({ x: player.x + Math.cos(ang) * 42, y: player.y + Math.sin(ang) * 42, r: 95, ang, color: '#e2e8f0', life: 0.19, maxLife: 0.19 });
+      projectiles.push({
+        from: 'player', kind: 'forceWave',
+        x: player.x + Math.cos(ang) * 32, y: player.y + Math.sin(ang) * 32,
+        vx: Math.cos(ang) * 680, vy: Math.sin(ang) * 680,
+        r: 16, dmg: def.dmg * 0.65, color: '#38bdf8', pierce: 2, hitSet: new Set(), life: 0.34
+      });
+      enemies.forEach(e => {
+        const dx = e.x - player.x, dy = e.y - player.y;
+        if (Math.hypot(dx, dy) <= 105 + e.radius) {
+          let diff = Math.abs(Math.atan2(dy, dx) - ang);
+          if (diff > Math.PI) diff = Math.PI * 2 - diff;
+          if (diff < 1.3) damageEnemy(e, def.dmg * 0.72, '#e2e8f0');
+        }
+      });
     } else if (atkType === 'shieldRicochetBasic') {
       // Sam Wilson Basic Attack: Throws Vibranium Shield (1.75s CD), ricochets 2-3 times to nearest unhit enemy, then disappears!
       AudioFX.skill();
@@ -1047,6 +1134,16 @@
           r: 10, dmg: def.dmg * 1.15, color: '#f8fafc', slow: 3.8, pierce: 2, hitSet: new Set(), life: 0.72
         });
       }
+    } else if (def.qType === 'explosiveArrows') {
+      for (let i = -2; i <= 2; i++) {
+        const a = ang + i * 0.15;
+        projectiles.push({
+          from: 'player', kind: 'arrow',
+          x: player.x + Math.cos(a) * 18, y: player.y + Math.sin(a) * 18,
+          vx: Math.cos(a) * 760, vy: Math.sin(a) * 760,
+          r: 9, dmg: def.dmg * 1.3, color: '#ef4444', explosive: 68, pierce: 0, life: 0.78
+        });
+      }
     } else if (def.qType === 'plantMines') {
       for (let i = 0; i < 3; i++) {
         const a = ang + (i - 1) * 0.85;
@@ -1289,6 +1386,16 @@
           const t = enemies[i % Math.max(1, enemies.length)];
           spawnSkyLightning(t ? t.x : player.x + (Math.random() - 0.5) * 420, t ? t.y : player.y + (Math.random() - 0.5) * 320, def.dmg * 2.8, '#60a5fa', true);
         }, i * 100);
+      }
+    } else if (rt === 'houseParty') {
+      // Iron Man House Party Protocol: 3 Autonomous Mark Armors + 12 Stark Missiles + Shield!
+      spawnClones(3, 'ironman', 10.0, '#38bdf8');
+      player.shield = Math.min(200, player.shield + 100);
+      spawnText(player.x, player.y - 42, 'FESTA EM CASA!', '#38bdf8', 11);
+      for (let wave = 0; wave < 2; wave++) {
+        setTimeout(() => {
+          if (isRunning && !isPaused) spawnHomingMissiles(6, def.dmg * 2.1, '#38bdf8');
+        }, wave * 240);
       }
     } else if (rt === 'missileBarrage') {
       if (def.id === 'sam') spawnClones(1, 'sam', 8.0, '#38bdf8');
@@ -2763,6 +2870,20 @@
         ctx.fillStyle = '#cbd5e1';
         ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(8, 0); ctx.lineTo(0, 10); ctx.lineTo(-8, 0); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2; ctx.stroke();
+      } else if (p.kind === 'arrow') {
+        ctx.rotate(Math.atan2(p.vy, p.vx));
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-14, -1.5, 24, 3);
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(7, -4); ctx.lineTo(7, 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#a855f7'; ctx.fillRect(-16, -3.5, 5, 2); ctx.fillRect(-16, 1.5, 5, 2);
+      } else if (p.kind === 'tracer') {
+        ctx.rotate(Math.atan2(p.vy, p.vx));
+        ctx.fillStyle = '#facc15'; ctx.fillRect(-10, -2, 18, 4);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(2, -1, 6, 2);
+      } else if (p.kind === 'plasmaOrb') {
+        ctx.fillStyle = '#0284c7'; ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, p.r * 0.45, 0, Math.PI * 2); ctx.fill();
       } else if (p.kind === 'waterJet') {
         ctx.rotate(Math.atan2(p.vy, p.vx));
         ctx.fillStyle = '#06b6d4'; ctx.fillRect(-14, -5, 24, 10);

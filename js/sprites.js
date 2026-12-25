@@ -54,6 +54,16 @@ function createSpriteFrames(id, look, opts = {}) {
       // Katana hilts
       px(6, by + 3, 2, 2, '#0f172a');
       px(24, by + 3, 2, 2, '#0f172a');
+    } else if (id === 'rocket') {
+      // Rocket Raccoon's iconic striped tail!
+      px(4, by + 18, 6, 3, '#78350f');
+      px(5, by + 18, 2, 3, '#0f172a');
+      px(2, by + 16 + frame, 4, 3, '#78350f');
+      px(3, by + 16 + frame, 1, 3, '#0f172a');
+    } else if (id === 'blackwidow') {
+      // Natasha's flowing red hair behind shoulders
+      px(9, by + 3, 14, 9, '#b91c1c');
+      px(10, by + 10, 12, 3, '#dc2626');
     } else if (id === 'nightcrawler' || id === 'nightcrawler_boss') {
       // Nightcrawler's iconic pointed tail
       px(5, by + 19, 5, 2, '#3b0764');
@@ -96,34 +106,61 @@ function createSpriteFrames(id, look, opts = {}) {
     px(15, by + 18, 2, 2, '#facc15');
 
     if (id === 'ironman') {
-      px(12, by + 11, 8, 7, '#dc2626');
-      px(14, by + 12, 4, 4, '#38bdf8');
-      px(15, by + 13, 2, 2, '#ffffff');
-      px(11, by + 16, 10, 2, '#facc15');
+      // Iron Man Mark 85 Red & Gold Armor + Glowing Arc Reactor + Gold Thighs!
+      px(11, by + 10, 10, 9, '#dc2626');
+      px(11, by + 14, 2, 4, '#facc15'); px(19, by + 14, 2, 4, '#facc15');
+      px(14, by + 11, 4, 4, '#0284c7');
+      px(15, by + 12, 2, 2, '#e0f2fe'); // Arc Reactor Core
+      px(12, by + 17, 8, 2, '#facc15'); // Gold abs/belt
+      px(bx + 1, by + 20 + legL, 4, 3, '#facc15'); // Gold thigh armor
+      px(bx + bw - 5, by + 20 + legR, 4, 3, '#facc15');
+      px(bx + 1, by + 28, 3, 2, '#38bdf8'); // Boot repulsor glow
+      px(bx + bw - 4, by + 28, 3, 2, '#38bdf8');
     } else if (id === 'warmachine') {
-      px(12, by + 11, 8, 7, '#334155');
-      px(15, by + 13, 2, 2, '#ef4444');
-      px(bx + bw - 1, by + 6, 4, 4, '#94a3b8');
-      px(bx + bw + 2, by + 7, 3, 2, '#cbd5e1');
+      // War Machine Heavy Gunmetal Armor + Red Reactor + Shoulder Minigun!
+      px(11, by + 10, 10, 9, '#334155');
+      px(12, by + 11, 8, 6, '#475569');
+      px(15, by + 12, 2, 2, '#ef4444'); // Red Arc Reactor
+      px(12, by + 17, 8, 2, '#94a3b8');
+      // Shoulder-mounted Minigun
+      px(bx + bw - 2, by + 4, 4, 6, '#64748b');
+      px(bx + bw + 1, by + 5, 5, 3, '#cbd5e1');
+      px(bx + bw + 5, by + 5, 2, 3, '#0f172a');
     } else if (id === 'vision') {
+      // Vision Teal Suit + Golden Diamond Chest + Yellow Gloves/Boots
+      px(11, by + 10, 10, 9, '#0f766e');
       px(14, by + 11, 4, 4, '#facc15');
-      px(15, by + 12, 2, 2, '#fde047');
+      px(15, by + 12, 2, 2, '#fef08a');
+      px(11, by + 17, 10, 2, '#facc15');
     } else if (id === 'blackwidow') {
-      px(15, by + 18, 2, 2, '#ef4444');
-      px(12, by + 12, 1, 5, '#334155'); px(19, by + 12, 1, 5, '#334155');
+      // Black Widow Stealth Suit + Red Hourglass Belt + Wrist Stingers
+      px(11, by + 10, 10, 9, '#0f172a');
+      px(12, by + 11, 1, 6, '#334155'); px(19, by + 11, 1, 6, '#334155');
+      px(11, by + 18, 10, 2, '#334155');
+      px(15, by + 17, 2, 3, '#ef4444'); // Red Hourglass
     } else if (id === 'hawkeye') {
-      px(bx - 3, by + 6, 3, 6, '#78350f');
-      px(bx - 3, by + 4, 1, 2, '#a855f7'); px(bx - 1, by + 4, 1, 2, '#a855f7');
-      px(13, by + 11, 6, 6, '#581c87');
+      // Hawkeye Purple Vest + Diagonal Strap + Quiver of 3 Purple Arrows!
+      px(bx - 4, by + 5, 4, 7, '#78350f');
+      px(bx - 4, by + 3, 1, 2, '#c084fc'); px(bx - 2, by + 2, 1, 3, '#c084fc'); px(bx - 1, by + 3, 1, 2, '#c084fc');
+      px(11, by + 10, 10, 9, '#1e293b');
+      px(12, by + 11, 8, 6, '#581c87');
+      px(13, by + 11, 2, 2, '#a855f7'); px(15, by + 13, 2, 2, '#a855f7'); px(17, by + 15, 2, 2, '#a855f7');
     } else if (id === 'starlord') {
-      px(13, by + 11, 6, 7, '#475569');
-      px(11, by + 10, 2, 8, '#7f1d1d'); px(19, by + 10, 2, 8, '#7f1d1d');
+      // Star-Lord Iconic Open Maroon Leather Coat + Grey Tee + Belt
+      px(11, by + 10, 10, 11, '#7f1d1d');
+      px(13, by + 10, 6, 8, '#64748b');
+      px(12, by + 17, 8, 2, '#451a03');
+      px(15, by + 17, 2, 2, '#facc15');
     } else if (id === 'rocket') {
-      px(12, by + 11, 8, 6, '#ea580c');
-      px(14, by + 12, 4, 4, '#1d4ed8');
+      // Rocket Guardians Orange/Blue Tactical Flight Suit
+      px(11, by + 10, 10, 9, '#ea580c');
+      px(13, by + 11, 6, 5, '#1d4ed8');
+      px(14, by + 12, 4, 2, '#facc15');
     } else if (id === 'valkyrie') {
-      px(12, by + 11, 8, 6, '#f8fafc');
-      px(13, by + 12, 6, 2, '#94a3b8');
+      // Valkyrie White & Silver Asgardian Armor + Blue Sash
+      px(11, by + 10, 10, 9, '#f8fafc');
+      px(12, by + 11, 2, 2, '#1d4ed8'); px(14, by + 13, 2, 2, '#1d4ed8'); px(16, by + 15, 2, 2, '#1d4ed8');
+      px(11, by + 18, 10, 2, '#94a3b8');
     } else if (id === 'ultron') {
       px(12, by + 11, 8, 7, '#94a3b8');
       px(14, by + 12, 4, 3, '#ef4444');
@@ -201,6 +238,16 @@ function createSpriteFrames(id, look, opts = {}) {
       px(16, by + 14, 2, 2, '#facc15');
       px(18, by + 16, 2, 2, '#facc15');
       px(15, by + 18, 2, 2, '#ef4444');
+    } else if (id === 'rocket') {
+      // Rocket Raccoon's iconic striped tail!
+      px(4, by + 18, 6, 3, '#78350f');
+      px(5, by + 18, 2, 3, '#0f172a');
+      px(2, by + 16 + frame, 4, 3, '#78350f');
+      px(3, by + 16 + frame, 1, 3, '#0f172a');
+    } else if (id === 'blackwidow') {
+      // Natasha's flowing red hair behind shoulders
+      px(9, by + 3, 14, 9, '#b91c1c');
+      px(10, by + 10, 12, 3, '#dc2626');
     } else if (id === 'nightcrawler' || id === 'nightcrawler_boss') {
       // Red & White V-shape chest
       px(12, by + 10, 8, 2, '#dc2626');
@@ -256,30 +303,49 @@ function createSpriteFrames(id, look, opts = {}) {
     px(10, by + 1, 12, 3, L.hair);
 
     if (id === 'ironman') {
-      px(11, by + 1, 10, 9, '#dc2626');
-      px(12, by + 3, 8, 6, '#facc15');
-      px(12, by + 4, 3, 2, '#38bdf8');
-      px(17, by + 4, 3, 2, '#38bdf8');
-    } else if (id === 'warmachine') {
-      px(11, by + 1, 10, 9, '#334155');
-      px(12, by + 3, 8, 6, '#64748b');
-      px(12, by + 4, 3, 2, '#ef4444');
-      px(17, by + 4, 3, 2, '#ef4444');
-    } else if (id === 'vision') {
-      px(11, by + 2, 10, 8, '#b91c1c');
-      px(15, by + 2, 2, 2, '#fde047');
-      px(13, by + 5, 2, 1, '#e0f2fe');
-      px(17, by + 5, 2, 1, '#e0f2fe');
-    } else if (id === 'starlord') {
-      px(11, by + 2, 10, 8, '#475569');
-      px(10, by + 1, 12, 2, '#78350f');
-      px(12, by + 4, 3, 2, '#ef4444');
-      px(17, by + 4, 3, 2, '#ef4444');
-    } else if (id === 'rocket') {
-      px(10, by + 0, 3, 3, '#78350f'); px(19, by + 0, 3, 3, '#78350f');
-      px(11, by + 2, 10, 8, '#92400e');
-      px(12, by + 4, 3, 2, '#0f172a'); px(17, by + 4, 3, 2, '#0f172a');
+      // Classic Iron Man Helmet: Red dome + Gold faceplate + Glowing Cyan Eyes + Chin line
+      px(10, by + 1, 12, 9, '#dc2626');
+      px(12, by + 2, 8, 7, '#facc15');
+      px(14, by + 1, 4, 2, '#dc2626');
+      px(12, by + 4, 3, 2, '#38bdf8'); px(17, by + 4, 3, 2, '#38bdf8');
       px(13, by + 4, 1, 1, '#ffffff'); px(18, by + 4, 1, 1, '#ffffff');
+      px(14, by + 8, 4, 1, '#991b1b');
+    } else if (id === 'warmachine') {
+      px(10, by + 1, 12, 9, '#334155');
+      px(12, by + 2, 8, 7, '#64748b');
+      px(12, by + 4, 3, 2, '#ef4444'); px(17, by + 4, 3, 2, '#ef4444');
+      px(14, by + 8, 4, 1, '#0f172a');
+    } else if (id === 'vision') {
+      // Vision Red Synthezoid Face + Green Temple Plates + Glowing Mind Stone!
+      px(10, by + 1, 12, 9, '#0f766e');
+      px(12, by + 2, 8, 8, '#b91c1c');
+      px(15, by + 2, 2, 2, '#fde047'); // Mind Stone
+      px(15, by + 2, 1, 1, '#ffffff');
+      px(13, by + 5, 2, 1, '#e0f2fe'); px(17, by + 5, 2, 1, '#e0f2fe');
+    } else if (id === 'hawkeye') {
+      // Hawkeye Spiky Brown Hair + Purple Tactical Shades!
+      px(10, by + 0, 12, 3, '#78350f');
+      px(11, by + 4, 10, 2, '#7c3aed');
+      px(12, by + 4, 3, 1, '#c084fc'); px(17, by + 4, 3, 1, '#c084fc');
+    } else if (id === 'starlord') {
+      // Star-Lord Open-Top Helmet: Brown Hair on top + Silver Mask + Glowing Red Eyes + Respirators!
+      px(10, by + 0, 12, 3, '#78350f');
+      px(11, by + 3, 10, 7, '#64748b');
+      px(10, by + 6, 2, 3, '#94a3b8'); px(20, by + 6, 2, 3, '#94a3b8'); // side respirators
+      px(12, by + 4, 3, 2, '#ef4444'); px(17, by + 4, 3, 2, '#ef4444');
+      px(13, by + 4, 1, 1, '#fca5a5'); px(18, by + 4, 1, 1, '#fca5a5');
+    } else if (id === 'rocket') {
+      // Rocket Raccoon Detailed Ears + Black Bandit Mask + White Snout!
+      px(9, by + 0, 3, 4, '#78350f'); px(10, by + 1, 1, 2, '#fde68a');
+      px(20, by + 0, 3, 4, '#78350f'); px(21, by + 1, 1, 2, '#fde68a');
+      px(11, by + 2, 10, 8, '#92400e');
+      px(11, by + 4, 4, 3, '#0f172a'); px(17, by + 4, 4, 3, '#0f172a');
+      px(13, by + 5, 1, 1, '#ffffff'); px(18, by + 5, 1, 1, '#ffffff');
+      px(14, by + 7, 4, 3, '#e2e8f0'); px(15, by + 7, 2, 1, '#0f172a'); // white snout + nose
+    } else if (id === 'blackwidow') {
+      px(10, by + 1, 12, 3, '#dc2626');
+      px(10, by + 3, 2, 4, '#dc2626'); px(20, by + 3, 2, 4, '#dc2626');
+      px(13, by + 5, 2, 1, '#0f172a'); px(17, by + 5, 2, 1, '#0f172a');
     } else if (id === 'ultron') {
       px(11, by + 1, 10, 9, '#cbd5e1');
       px(12, by + 4, 3, 2, '#ef4444'); px(17, by + 4, 3, 2, '#ef4444');
@@ -405,17 +471,32 @@ function createSpriteFrames(id, look, opts = {}) {
       px(bx - 4, by + 19, 1, 1, '#ef4444');
       px(bx - 2, by + 19, 1, 1, '#10b981');
     } else if (id === 'hawkeye') {
-      px(bx + bw + 2, by + 10, 2, 12, '#7c3aed');
-      px(bx + bw + 1, by + 12, 1, 8, '#e2e8f0');
+      // Recurve Bow + Bowstring + Knocked Purple Arrow!
+      px(bx + bw + 3, by + 8, 2, 14, '#581c87');
+      px(bx + bw + 2, by + 9, 1, 12, '#cbd5e1');
+      px(bx + bw + 1, by + 14, 6, 1, '#c084fc');
+    } else if (id === 'blackwidow') {
+      // Dual Glowing Blue Shock Batons!
+      px(bx - 5, by + 15, 2, 6, '#334155'); px(bx - 5, by + 13, 2, 2, '#38bdf8');
+      px(bx + bw + 3, by + 15, 2, 6, '#334155'); px(bx + bw + 3, by + 13, 2, 2, '#38bdf8');
     } else if (id === 'valkyrie') {
-      px(bx + bw + 2, by + 6, 2, 14, '#e2e8f0');
-      px(bx + bw + 1, by + 16, 4, 2, '#facc15');
+      // Long Glowing Dragonfang Sword!
+      px(bx + bw + 2, by + 3, 2, 16, '#f8fafc');
+      px(bx + bw + 3, by + 4, 1, 13, '#38bdf8');
+      px(bx + bw + 1, by + 17, 4, 2, '#facc15');
     } else if (id === 'rocket') {
-      px(bx + bw + 1, by + 14, 7, 4, '#334155');
-      px(bx + bw + 6, by + 15, 2, 2, '#38bdf8');
+      // Huge Plasma Cannon with Glowing Blue Core!
+      px(bx + bw + 1, by + 13, 8, 5, '#334155');
+      px(bx + bw + 2, by + 14, 4, 3, '#0284c7');
+      px(bx + bw + 7, by + 14, 2, 3, '#7dd3fc');
     } else if (id === 'starlord') {
-      px(bx - 5, by + 17, 3, 2, '#94a3b8');
-      px(bx + bw + 2, by + 17, 3, 2, '#94a3b8');
+      // Dual Element Blasters (Left = Ice Blue, Right = Fire Orange!)
+      px(bx - 6, by + 16, 4, 2, '#94a3b8'); px(bx - 7, by + 16, 2, 2, '#38bdf8');
+      px(bx + bw + 2, by + 16, 4, 2, '#94a3b8'); px(bx + bw + 5, by + 16, 2, 2, '#f97316');
+    } else if (id === 'ironman') {
+      // Palm Repulsor Glow on both hands!
+      px(bx - 4, by + 17, 2, 2, '#38bdf8');
+      px(bx + bw + 2, by + 17, 2, 2, '#38bdf8');
     } else if (id === 'thor') {
       // STORMBREAKER (Groot wood handle + massive axe blade + hammer back + lightning)
       px(bx + bw + 2, by + 8, 2, 14, '#78350f');
