@@ -1101,6 +1101,12 @@
       player.x += Math.cos(ang) * dist; player.y += Math.sin(ang) * dist;
       resolveCollisions(player);
       beams.push({ x1: sx, y1: sy, x2: player.x, y2: player.y, color: def.color, width: 14, life: 0.22, maxLife: 0.22 });
+      // Giant X-Slash visual on destination for Wolverine / Deadpool!
+      if (def.id === 'wolverine' || def.id === 'deadpool') {
+        beams.push({ x1: player.x - 42, y1: player.y - 42, x2: player.x + 42, y2: player.y + 42, color: def.color, width: 10, life: 0.24, maxLife: 0.24 });
+        beams.push({ x1: player.x + 42, y1: player.y - 42, x2: player.x - 42, y2: player.y + 42, color: '#ffffff', width: 8, life: 0.24, maxLife: 0.24 });
+        spawnText(player.x, player.y - 34, def.id === 'deadpool' ? 'SLASH!' : 'SNIKT!', def.color, 9);
+      }
       enemies.forEach(e => {
         if (distPointToSegment(e.x, e.y, sx, sy, player.x, player.y) <= e.radius + 34) damageEnemy(e, def.dmg * 2.4, def.color);
       });
@@ -1132,6 +1138,16 @@
           x: player.x + Math.cos(a) * 18, y: player.y + Math.sin(a) * 18,
           vx: Math.cos(a) * 660, vy: Math.sin(a) * 660,
           r: 10, dmg: def.dmg * 1.15, color: '#f8fafc', slow: 3.8, pierce: 2, hitSet: new Set(), life: 0.72
+        });
+      }
+    } else if (def.qType === 'flameTornado') {
+      for (let i = -2; i <= 2; i++) {
+        const a = ang + i * 0.19;
+        projectiles.push({
+          from: 'player', kind: 'flame',
+          x: player.x + Math.cos(a) * 18, y: player.y + Math.sin(a) * 18,
+          vx: Math.cos(a) * 650, vy: Math.sin(a) * 650,
+          r: 10, dmg: def.dmg * 1.35, color: '#f97316', explosive: 68, leaveFire: true, pierce: 0, life: 0.78
         });
       }
     } else if (def.qType === 'explosiveArrows') {
@@ -1211,6 +1227,29 @@
           prevX = e.x; prevY = e.y;
         }
       });
+    } else if (def.eType === 'densitySlam') {
+      player.stealthTimer = 2.6;
+      player.shield = Math.min(200, player.shield + 95);
+      spawnExplosion(player.x, player.y, 175, def.dmg * 2.1, '#facc15');
+      enemies.forEach(e => { if (Math.hypot(e.x - player.x, e.y - player.y) < 200) e.slowTimer = Math.max(e.slowTimer || 0, 2.5); });
+      spawnText(player.x, player.y - 36, 'DENSIDADE!', '#facc15', 9);
+    } else if (def.eType === 'elementNova') {
+      const heal = Math.round(player.maxHp * 0.24);
+      player.hp = Math.min(player.maxHp, player.hp + heal);
+      spawnText(player.x, player.y - 36, 'AWESOME MIX!', '#f97316', 10);
+      for (let i = 0; i < 12; i++) {
+        const a = (Math.PI * 2 * i) / 12;
+        const isIce = i % 2 === 0;
+        projectiles.push({
+          from: 'player', kind: isIce ? 'iceBolt' : 'flame',
+          x: player.x, y: player.y, vx: Math.cos(a) * 580, vy: Math.sin(a) * 580,
+          r: 9, dmg: def.dmg * 1.4, color: isIce ? '#38bdf8' : '#f97316',
+          slow: isIce ? 2.8 : 0, explosive: isIce ? 0 : 58, pierce: 0, life: 0.72
+        });
+      }
+    } else if (def.eType === 'pegasusWave') {
+      spawnTsunami(player.angle, def.dmg * 2.2, '#e0f2fe');
+      spawnLightFlash(player.x, player.y, 140, '#38bdf8', 0.25);
     } else if (def.eType === 'targetedLightning') {
       const targets = enemies.slice().sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y)).slice(0, 5);
       for (let i = 0; i < 5; i++) {
@@ -1387,6 +1426,34 @@
           spawnSkyLightning(t ? t.x : player.x + (Math.random() - 0.5) * 420, t ? t.y : player.y + (Math.random() - 0.5) * 320, def.dmg * 2.8, '#60a5fa', true);
         }, i * 100);
       }
+    } else if (rt === 'pymArrowRain') {
+      // Hawkeye 14 Giant Pym Arrows raining from the sky!
+      for (let i = 0; i < 14; i++) {
+        setTimeout(() => {
+          if (!isRunning || isPaused) return;
+          const t = enemies[i % Math.max(1, enemies.length)];
+          const tx = t ? t.x + (Math.random() - 0.5) * 40 : player.x + (Math.random() - 0.5) * 480;
+          const ty = t ? t.y + (Math.random() - 0.5) * 40 : player.y + (Math.random() - 0.5) * 380;
+          skyStrikes.push({ x: tx, y: ty, color: '#a855f7', arrowRain: true, life: 0.32, maxLife: 0.32 });
+          spawnExplosion(tx, ty, 95, def.dmg * 2.7, '#a855f7');
+        }, i * 75);
+      }
+    } else if (rt === 'hadronEnforcer') {
+      // Rocket Colossal Slow-Moving Plasma Sphere that zaps & detonates in Supernova!
+      const a = player.angle;
+      projectiles.push({
+        from: 'player', kind: 'hadronBall',
+        x: player.x + Math.cos(a) * 32, y: player.y + Math.sin(a) * 32,
+        vx: Math.cos(a) * 260, vy: Math.sin(a) * 260,
+        r: 28, dmg: def.dmg * 5.2, color: '#38bdf8', explosive: 270, pierce: 99, hitSet: new Set(), life: 1.55
+      });
+      spawnText(player.x, player.y - 40, 'HADRON ENFORCER!', '#38bdf8', 11);
+    } else if (rt === 'winterProtocol') {
+      // Bucky 3.5s Heavy Minigun + Missile Overdrive!
+      player.winterTimer = 3.5;
+      player.shield = Math.min(200, player.shield + 80);
+      spawnHomingMissiles(6, def.dmg * 2.0, '#cbd5e1');
+      spawnText(player.x, player.y - 40, 'LOBO BRANCO!', '#cbd5e1', 11);
     } else if (rt === 'houseParty') {
       // Iron Man House Party Protocol: 3 Autonomous Mark Armors + 12 Stark Missiles + Shield!
       spawnClones(3, 'ironman', 10.0, '#38bdf8');
@@ -1698,6 +1765,7 @@
     player.megaBeamTimer = Math.max(0, (player.megaBeamTimer || 0) - dt);
     player.solarStarTimer = Math.max(0, (player.solarStarTimer || 0) - dt);
     player.elasticSpinTimer = Math.max(0, (player.elasticSpinTimer || 0) - dt);
+    player.winterTimer = Math.max(0, (player.winterTimer || 0) - dt);
 
     // Channeled Ultimates Tick (Mega Beam, Solar Star, Elastic Spin)
     channelTick -= dt;
@@ -1730,6 +1798,13 @@
             damageEnemy(e, player.def.dmg * 0.95, '#38bdf8');
           }
         });
+      }
+      if (player.winterTimer > 0) {
+        AudioFX.shoot();
+        for (let s = -1; s <= 1; s++) {
+          const a = player.angle + s * 0.12 + (Math.random() - 0.5) * 0.05;
+          projectiles.push({ from: 'player', kind: 'tracer', x: player.x, y: player.y, vx: Math.cos(a) * 860, vy: Math.sin(a) * 860, r: 5, dmg: player.def.dmg * 0.95, color: '#facc15', pierce: 1, hitSet: new Set(), life: 0.55 });
+        }
       }
     }
 
@@ -2174,6 +2249,28 @@
         }
       }
 
+      if (p.kind === 'boomerang' && p.shape === 'axe' && Math.random() < 0.25 && enemies.length > 0) {
+        // Thor Stormbreaker arcs lightning to nearby enemies while flying!
+        const near = enemies.find(e => Math.hypot(e.x - p.x, e.y - p.y) < 170);
+        if (near) {
+          lightningArcs.push({ x1: p.x, y1: p.y, x2: near.x, y2: near.y, color: '#38bdf8', life: 0.14, maxLife: 0.14 });
+          damageEnemy(near, p.dmg * 0.32, '#38bdf8');
+        }
+      }
+      if (p.kind === 'hadronBall') {
+        if (Math.random() < 0.45 && enemies.length > 0) {
+          const near = enemies.find(e => Math.hypot(e.x - p.x, e.y - p.y) < 220);
+          if (near) {
+            lightningArcs.push({ x1: p.x, y1: p.y, x2: near.x, y2: near.y, color: '#38bdf8', life: 0.16, maxLife: 0.16 });
+            damageEnemy(near, p.dmg * 0.22, '#38bdf8');
+          }
+        }
+        if (p.life <= dt * 1.5) {
+          spawnExplosion(p.x, p.y, 270, p.dmg, '#38bdf8');
+          projectiles.splice(i, 1);
+          continue;
+        }
+      }
       if (p.kind === 'pymDisc') {
         p.r = Math.min(p.maxR || 22, p.r + 30 * dt);
       } else if (p.kind === 'arcAxe') {
@@ -2209,6 +2306,7 @@
             }
             if (p.explosive) {
               spawnExplosion(p.x, p.y, p.explosive, p.dmg, p.color);
+              if (p.leaveFire) zones.push({ x: p.x, y: p.y, r: 58, color: '#f97316', dmg: p.dmg * 0.4, tick: 0, life: 3.0, maxLife: 3.0 });
               projectiles.splice(i, 1); removed = true; break;
             }
             damageEnemy(e, p.dmg, p.color);
@@ -2565,34 +2663,59 @@
       ctx.restore();
     });
 
-    // Zones & Telegraphs & Mines
+    // Enhanced HD-2D Zones (Rotating Runes / Cryo Crystals / Vortex Spirals!)
     zones.forEach(z => {
       ctx.save();
-      ctx.globalAlpha = 0.24 + 0.08 * Math.sin(animClock * 8);
-      ctx.fillStyle = z.color;
-      ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 0.7; ctx.strokeStyle = z.color; ctx.lineWidth = 3; ctx.stroke();
+      ctx.translate(z.x, z.y);
+      ctx.globalAlpha = 0.22 + 0.08 * Math.sin(animClock * 8);
+      const zg = ctx.createRadialGradient(0, 0, 8, 0, 0, z.r);
+      zg.addColorStop(0, z.color); zg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = zg;
+      ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.72;
+      ctx.strokeStyle = z.color; ctx.lineWidth = 3;
+      ctx.rotate(animClock * (z.pull ? -2.2 : 1.4));
+      ctx.setLineDash([14, 10]);
+      ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      if (z.freeze) {
+        // Cryo snowflake cross
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2;
+        for (let k = 0; k < 3; k++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(-z.r * 0.65, 0); ctx.lineTo(z.r * 0.65, 0); ctx.stroke(); }
+      }
       ctx.restore();
     });
 
+    // Enhanced Proximity Mines with Radar Ring!
     mines.forEach(m => {
       ctx.save();
-      ctx.fillStyle = m.color;
-      ctx.globalAlpha = 0.5 + 0.4 * Math.sin(animClock * 16);
-      ctx.beginPath(); ctx.arc(m.x, m.y, 10, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+      const pulse = 0.5 + 0.5 * Math.sin(animClock * 14);
+      ctx.strokeStyle = m.color; ctx.globalAlpha = 0.28 + pulse * 0.25; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(m.x, m.y, 26 + pulse * 10, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(m.x, m.y, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = m.color; ctx.beginPath(); ctx.arc(m.x, m.y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.restore();
     });
 
-    // Tsunami Waves
+    // Enhanced Curved Tsunami / Pegasus Energy Waves with Foam Crest!
     waves.forEach(wv => {
       ctx.save();
       ctx.translate(wv.x, wv.y);
       ctx.rotate(wv.ang);
-      ctx.fillStyle = 'rgba(6, 182, 212, 0.55)';
-      ctx.fillRect(-16, -wv.width / 2, 32, wv.width);
-      ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(8, -wv.width / 2, 10, wv.width);
+      const wg = ctx.createLinearGradient(-22, 0, 18, 0);
+      wg.addColorStop(0, 'rgba(6, 182, 212, 0)');
+      wg.addColorStop(0.6, wv.color + 'bb');
+      wg.addColorStop(1, '#ffffff');
+      ctx.fillStyle = wg;
+      ctx.beginPath();
+      ctx.moveTo(-22, -wv.width / 2);
+      ctx.quadraticCurveTo(26, 0, -22, wv.width / 2);
+      ctx.lineTo(6, wv.width / 2);
+      ctx.quadraticCurveTo(44, 0, 6, -wv.width / 2);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
     });
 
@@ -2880,6 +3003,23 @@
         ctx.rotate(Math.atan2(p.vy, p.vx));
         ctx.fillStyle = '#facc15'; ctx.fillRect(-10, -2, 18, 4);
         ctx.fillStyle = '#ffffff'; ctx.fillRect(2, -1, 6, 2);
+      } else if (p.kind === 'web') {
+        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-p.r, 0); ctx.lineTo(p.r, 0); ctx.moveTo(0, -p.r); ctx.lineTo(0, p.r); ctx.stroke();
+      } else if (p.kind === 'iceBolt') {
+        ctx.rotate(animClock * 14);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(7, -4); ctx.lineTo(7, 4); ctx.lineTo(0, 9); ctx.lineTo(-7, 4); ctx.lineTo(-7, -4); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+      } else if (p.kind === 'repulsor') {
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, p.r * 0.5, 0, Math.PI * 2); ctx.fill();
+      } else if (p.kind === 'hadronBall') {
+        const g = ctx.createRadialGradient(0, 0, 4, 0, 0, p.r * 1.4);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, '#38bdf8'); g.addColorStop(1, 'rgba(2, 132, 199, 0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, p.r * 1.4, 0, Math.PI * 2); ctx.fill();
       } else if (p.kind === 'plasmaOrb') {
         ctx.fillStyle = '#0284c7'; ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 3; ctx.stroke();
@@ -2955,26 +3095,58 @@
       ctx.restore();
     });
 
+    // Multi-segment jagged Lightning Arcs!
     lightningArcs.forEach(arc => {
       ctx.globalAlpha = Math.max(0, arc.life / arc.maxLife);
-      ctx.strokeStyle = arc.color; ctx.lineWidth = 4;
-      const mx = (arc.x1 + arc.x2) / 2 + (Math.random() - 0.5) * 24;
-      const my = (arc.y1 + arc.y2) / 2 + (Math.random() - 0.5) * 24;
-      ctx.beginPath(); ctx.moveTo(arc.x1, arc.y1); ctx.lineTo(mx, my); ctx.lineTo(arc.x2, arc.y2); ctx.stroke();
+      const drawBolt = (col, lw) => {
+        ctx.strokeStyle = col; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.moveTo(arc.x1, arc.y1);
+        const segs = 4;
+        for (let s = 1; s < segs; s++) {
+          const t = s / segs;
+          ctx.lineTo(arc.x1 + (arc.x2 - arc.x1) * t + (Math.random() - 0.5) * 26, arc.y1 + (arc.y2 - arc.y1) * t + (Math.random() - 0.5) * 26);
+        }
+        ctx.lineTo(arc.x2, arc.y2); ctx.stroke();
+      };
+      drawBolt(arc.color, 6);
+      drawBolt('#ffffff', 2);
     });
 
+    // 3-Layer Glowing Energy Beams!
     beams.forEach(b => {
-      ctx.globalAlpha = Math.max(0, b.life / b.maxLife);
-      ctx.strokeStyle = b.color; ctx.lineWidth = b.width;
+      const al = Math.max(0, b.life / b.maxLife);
+      ctx.globalAlpha = al * 0.45;
+      ctx.strokeStyle = b.color; ctx.lineWidth = b.width * 1.85; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = b.width * 0.4; ctx.stroke();
+      ctx.globalAlpha = al;
+      ctx.strokeStyle = b.color; ctx.lineWidth = b.width;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, b.width * 0.38);
+      ctx.stroke();
     });
 
+    // Multi-segment Jagged Sky Lightning & Giant Pym Arrows!
     skyStrikes.forEach(sk => {
-      ctx.globalAlpha = Math.max(0, sk.life / sk.maxLife);
-      ctx.strokeStyle = sk.color; ctx.lineWidth = 10;
-      ctx.beginPath(); ctx.moveTo(sk.x + (Math.random() - 0.5) * 16, sk.y - 520); ctx.lineTo(sk.x, sk.y); ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.stroke();
+      const al = Math.max(0, sk.life / sk.maxLife);
+      ctx.globalAlpha = al;
+      if (sk.arrowRain) {
+        // Giant Falling Pym Arrow!
+        ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.moveTo(sk.x, sk.y - 260); ctx.lineTo(sk.x, sk.y); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.moveTo(sk.x, sk.y + 8); ctx.lineTo(sk.x - 14, sk.y - 22); ctx.lineTo(sk.x + 14, sk.y - 22); ctx.closePath(); ctx.fill();
+      } else {
+        const drawSky = (col, lw) => {
+          ctx.strokeStyle = col; ctx.lineWidth = lw;
+          ctx.beginPath(); ctx.moveTo(sk.x, sk.y - 520);
+          for (let s = 1; s <= 5; s++) {
+            ctx.lineTo(sk.x + (Math.random() - 0.5) * 34, sk.y - 520 + s * 96);
+          }
+          ctx.lineTo(sk.x, sk.y); ctx.stroke();
+        };
+        drawSky(sk.color, 12);
+        drawSky('#ffffff', 4);
+      }
     });
 
     ctx.globalAlpha = 1;

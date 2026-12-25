@@ -61,7 +61,7 @@ const HEROES = [
     atkType: 'trickArrow', atkName: 'Flecha Perfurante',
     qName: 'Flechas Explosivas', qDesc: 'Dispara leque de 5 flechas explosivas de alta precisão.', qType: 'explosiveArrows', qCd: 3.7,
     eName: 'Flecha de Choque', eDesc: 'Arco elétrico que salta entre até 5 inimigos próximos!', eType: 'chainBlast', eCd: 6.2,
-    rName: 'Chuva de Flechas Pym', rDesc: 'Tempestade de flechas gigantes explodindo por toda a arena!', rType: 'bifrost',
+    rName: 'Chuva de Flechas Pym', rDesc: '14 flechas gigantes Pym caem do céu explodindo a arena!', rType: 'pymArrowRain',
     look: { skin: '#f1c27d', hair: '#78350f', primary: '#3b0764', secondary: '#1e293b', trim: '#a855f7', glow: '#c084fc' }
   },
   {
@@ -78,7 +78,7 @@ const HEROES = [
     style: 'Laser & Fase', color: '#facc15', hp: 260, speed: 248, dmg: 33, range: 410, cdAtk: 0.31, crit: 0.19,
     atkType: 'beamShot', atkName: 'Raio da Joia',
     qName: 'Fase Sintética', qDesc: 'Atravessa inimigos intangível causando dano crítico!', qType: 'phaseDash', qCd: 3.6,
-    eName: 'Densidade Máxima', eDesc: 'Fica intangível/invisível + escudo de vibranium sintético!', eType: 'stealthShield', eCd: 7.2,
+    eName: 'Densidade Máxima', eDesc: 'Fica intangível e libera onda dourada gravitacional + escudo!', eType: 'densitySlam', eCd: 7.0,
     rName: 'Poder da Joia da Mente', rDesc: 'MEGA FEIXE DOURADO contínuo seguindo a mira por 2.4s!', rType: 'megaBeam',
     look: { skin: '#b91c1c', hair: '#991b1b', primary: '#0f766e', secondary: '#991b1b', trim: '#facc15', cape: '#eab308', glow: '#fde047' }
   },
@@ -96,7 +96,7 @@ const HEROES = [
     style: 'Fogo, Gelo & Gravidade', color: '#f97316', hp: 235, speed: 262, dmg: 26, range: 350, cdAtk: 0.26, crit: 0.21,
     atkType: 'elementBlasters', atkName: 'Blasters Fogo/Gelo',
     qName: 'Mina Gravitacional', qDesc: 'Puxa todos os inimigos próximos para um vórtice e explode!', qType: 'magneticPull', qCd: 4.2,
-    eName: 'Ritmo & Granadas', eDesc: 'Recupera HP no ritmo + lança 3 granadas elementais!', eType: 'chimichanga', eCd: 7.2,
+    eName: 'Ritmo Elemental', eDesc: 'Anel de Fogo & Gelo ao redor + cura no ritmo da música!', eType: 'elementNova', eCd: 6.8,
     rName: 'Awesome Mix Vol. 3', rDesc: 'Espiral cósmica de 20 disparos elementais explosivos!', rType: 'cardSpiral',
     look: { skin: '#475569', hair: '#78350f', primary: '#7f1d1d', secondary: '#1e293b', trim: '#94a3b8', glow: '#f97316' }
   },
@@ -106,7 +106,7 @@ const HEROES = [
     atkType: 'plasmaCannon', atkName: 'Canhão Plasma',
     qName: 'Campo de Minas', qDesc: 'Planta 3 minas de plasma de altíssimo dano no chão!', qType: 'plantMines', qCd: 4.2,
     eName: 'Mísseis Improvisados', eDesc: 'Lança 5 mísseis teleguiados artesanais explosivos!', eType: 'homingMissiles', eCd: 6.4,
-    rName: 'Hadron Enforcer', rDesc: '3 ondas de explosão cósmica gigantesca em toda a arena!', rType: 'supernova',
+    rName: 'Hadron Enforcer', rDesc: 'Dispara esfera cósmica colossal que eletrocuta e detona em supernova!', rType: 'hadronEnforcer',
     look: { skin: '#78350f', hair: '#451a03', primary: '#ea580c', secondary: '#1e3a8a', trim: '#facc15', glow: '#38bdf8' }
   },
   {
@@ -114,7 +114,7 @@ const HEROES = [
     style: 'Espada & Onda', color: '#e2e8f0', hp: 265, speed: 258, dmg: 31, range: 105, cdAtk: 0.28, crit: 0.21,
     atkType: 'dragonfang', atkName: 'Espada Dragonfang',
     qName: 'Investida Pégaso', qDesc: 'Avança cortando tudo à frente em velocidade asgardiana.', qType: 'katanaDash', qCd: 3.4,
-    eName: 'Lança de Asgard', eDesc: 'Arremessa lança dourada bumerangue perfurante.', eType: 'ringBoomerang', eCd: 5.2,
+    eName: 'Onda de Pégaso', eDesc: 'Onda larga de luz asgardiana que varre e corta inimigos!', eType: 'pegasusWave', eCd: 5.8,
     rName: 'Carga das Valquírias', rDesc: 'Teleporta executando inimigos em sequência com cortes críticos!', rType: 'multiTeleport',
     look: { skin: '#8d5524', hair: '#0f172a', primary: '#f8fafc', secondary: '#1e293b', trim: '#38bdf8', cape: '#1d4ed8', glow: '#38bdf8' }
   },
@@ -176,7 +176,7 @@ const HEROES = [
     id: 'johnny', name: 'TOCHA HUMANA', title: 'Em Chamas!', team: 'Quarteto Fantástico', partnerId: 'thing',
     style: 'Voo & Fogo', color: '#f97316', hp: 225, speed: 260, dmg: 26, range: 350, cdAtk: 0.30, crit: 0.17,
     atkType: 'flameStream', atkName: 'Rajada de Fogo',
-    qName: 'Cone Incendiário', qDesc: 'Dispara 5 bolas de fogo explosivas em leque.', qType: 'cardBarrage', qCd: 3.9,
+    qName: 'Cone Incendiário', qDesc: 'Dispara espiral de bolas de fogo que deixam chamas no chão.', qType: 'flameTornado', qCd: 3.9,
     eName: 'Voo Flamejante', eDesc: 'Velocidade extrema por 4.5s deixando rastro de fogo no chão!', eType: 'flameTrailBuff', eCd: 7.2,
     rName: 'Supernova Solar', rDesc: '3 ondas crescentes de fogo devastadoras em toda a arena!', rType: 'supernova',
     look: { skin: '#fb923c', hair: '#fde047', primary: '#ea580c', secondary: '#f97316', trim: '#fde047', glow: '#fde047' }
@@ -250,7 +250,7 @@ const HEROES = [
     atkType: 'twinShot', atkName: 'Rifle Tático',
     qName: 'Soco Vibranium', qDesc: 'Onda metálica brutal em cone que empurra e esmaga.', qType: 'shockCone', qCd: 4.0,
     eName: 'Mísseis Táticos', eDesc: 'Lança 5 micro-mísseis teleguiados explosivos.', eType: 'homingMissiles', eCd: 6.8,
-    rName: 'Protocolo Lobo Branco', rDesc: 'Metralhadora pesada + mísseis contínuos em frenesi!', rType: 'missileBarrage',
+    rName: 'Protocolo Lobo Branco', rDesc: '3.5s de Metralhadora Pesada contínua + mísseis táticos!', rType: 'winterProtocol',
     look: { skin: '#f1c27d', hair: '#1e293b', primary: '#1e293b', secondary: '#64748b', trim: '#dc2626', glow: '#cbd5e1' }
   },
   {
