@@ -2,14 +2,31 @@
 const SquadNet = (() => {
   const MAX_PLAYERS = 5;
   const ROOM_PREFIX = 'vd-squad-';
+
+  // STUN + Public TURN Relay servers so Mobile 4G/5G (Symmetric NAT) <-> PC Wi-Fi connects reliably!
   const PEER_CONFIG = {
     debug: 0,
+    pingInterval: 5000,
     config: {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun2.l.google.com:19302' },
-        { urls: 'stun:stun.cloudflare.com:3478' }
+        { urls: 'stun:stun.cloudflare.com:3478' },
+        {
+          urls: 'turn:openrelay.metered.ca:80',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        },
+        {
+          urls: 'turn:openrelay.metered.ca:443',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        },
+        {
+          urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        }
       ]
     }
   };
@@ -20,14 +37,12 @@ const SquadNet = (() => {
   let myId = 'local';
   let myName = 'Vingador';
   let myHeroId = 'thor';
+  let connectTimeout = null;
 
-  // Host holds map of peerId -> DataConnection
   const conns = new Map();
-  // Client holds single DataConnection to Host
   let hostConn = null;
-
-  // Roster: array of { id, name, heroId, isHost }
   let roster = [];
+
   let callbacks = {
     onStatus: () => {},
     onRoster: () => {},
@@ -43,8 +58,19 @@ const SquadNet = (() => {
     return `DOOM-${num}`;
   }
 
+  // Accepts "1234", "doom1234", "DOOM-1234", or even a full invite URL!
   function cleanCode(raw) {
-    return (raw || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    let s = (raw || '').trim();
+    const m = s.match(/sala=([a-zA-Z0-9-]+)/i);
+    if (m) s = m[1];
+    s = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (/^\d{4}$/.test(s)) return `DOOM-${s}`;
+    if (s.startsWith('DOOM') && s.length === 8) return `DOOM-${s.slice(4)}`;
+    return s;
+  }
+
+  function clearTimers() {
+    if (connectTimeout) { clearTimeout(connectTimeout); connectTimeout = null; }
   }
 
   function broadcast(msg) {
@@ -68,7 +94,8 @@ const SquadNet = (() => {
     callbacks.onRoster(roster);
   }
 
-  function leave() {
+  function leave(silent = false) {
+    clearTimers();
     conns.forEach(c => { try { c.close(); } catch (_) {} });
     conns.clear();
     if (hostConn) { try { hostConn.close(); } catch (_) {} hostConn = null; }
@@ -78,20 +105,20 @@ const SquadNet = (() => {
     myId = 'local';
     roster = [];
     callbacks.onRoster(roster);
-    callbacks.onStatus('Desconectado da sala.');
+    if (!silent) callbacks.onStatus('Desconectado da sala.');
   }
 
   function createRoom(nick, heroId) {
     if (typeof Peer === 'undefined') {
-      callbacks.onStatus('Erro: biblioteca PeerJS não carregou (verifique sua conexão com a internet).');
+      callbacks.onStatus('Erro: biblioteca PeerJS não carregou (verifique sua internet).');
       return;
     }
-    leave();
+    leave(true);
     myName = (nick || 'Vingador').trim().slice(0, 14) || 'Vingador';
     myHeroId = heroId || 'thor';
     roomCode = generateCode();
     role = 'host';
-    callbacks.onStatus('Criando sala online...');
+    callbacks.onStatus('Conectando ao servidor P2P para criar sala...');
 
     const peerId = ROOM_PREFIX + roomCode.toLowerCase();
     peer = new Peer(peerId, PEER_CONFIG);
@@ -99,8 +126,15 @@ const SquadNet = (() => {
     peer.on('open', id => {
       myId = id;
       roster = [{ id: myId, name: myName, heroId: myHeroId, isHost: true }];
-      callbacks.onStatus(`Sala ${roomCode} criada! Compartilhe o código ou link (até 5 jogadores).`);
+      callbacks.onStatus(`Sala ${roomCode} ONLINE! Mande o código ou link para até 4 amigos.`);
       syncRoster();
+    });
+
+    peer.on('disconnected', () => {
+      if (peer && !peer.destroyed) {
+        callbacks.onStatus('Reconectando ao servidor de sinalização...');
+        try { peer.reconnect(); } catch (_) {}
+      }
     });
 
     peer.on('connection', conn => {
@@ -114,6 +148,7 @@ const SquadNet = (() => {
 
       conn.on('open', () => {
         conns.set(conn.peer, conn);
+        try { conn.send({ type: 'welcome', roster }); } catch (_) {}
       });
 
       conn.on('data', data => {
@@ -162,43 +197,62 @@ const SquadNet = (() => {
     });
 
     peer.on('error', err => {
-      callbacks.onStatus(`Erro de rede: ${err.type || err.message || err}`);
+      if (err.type === 'unavailable-id') {
+        callbacks.onStatus('Código em uso, gerando novo código...');
+        setTimeout(() => createRoom(myName, myHeroId), 300);
+        return;
+      }
+      callbacks.onStatus(`Erro ao criar sala: ${err.type || err.message || err}`);
     });
   }
 
   function joinRoom(codeRaw, nick, heroId) {
     if (typeof Peer === 'undefined') {
-      callbacks.onStatus('Erro: biblioteca PeerJS não carregou (verifique sua conexão).');
+      callbacks.onStatus('Erro: biblioteca PeerJS não carregou (verifique sua internet).');
       return;
     }
     const code = cleanCode(codeRaw);
     if (!code) {
-      callbacks.onStatus('Digite um código de sala válido (ex: DOOM-1234).');
+      callbacks.onStatus('Digite um código válido (ex: DOOM-1234 ou só os 4 números).');
       return;
     }
-    leave();
+    leave(true);
     myName = (nick || 'Vingador').trim().slice(0, 14) || 'Vingador';
     myHeroId = heroId || 'steve';
     roomCode = code;
     role = 'client';
-    callbacks.onStatus(`Conectando à sala ${roomCode}...`);
+    callbacks.onStatus(`Procurando sala ${roomCode} (conectando P2P/TURN)...`);
 
     peer = new Peer(undefined, PEER_CONFIG);
+
+    // 14-second connection timeout so user never gets stuck forever
+    connectTimeout = setTimeout(() => {
+      if (role === 'client' && (!hostConn || !hostConn.open)) {
+        callbacks.onStatus(`Tempo esgotado para ${roomCode}. Confira se o Host ainda está com a sala aberta e tente de novo!`);
+        leave(true);
+      }
+    }, 14000);
+
     peer.on('open', id => {
       myId = id;
       const hostPeerId = ROOM_PREFIX + roomCode.toLowerCase();
-      hostConn = peer.connect(hostPeerId, { reliable: true });
+      hostConn = peer.connect(hostPeerId, { reliable: true, serialization: 'json' });
 
       hostConn.on('open', () => {
-        callbacks.onStatus(`Conectado ao Squad ${roomCode}! Aguardando o Host iniciar...`);
+        clearTimers();
+        callbacks.onStatus(`CONECTADO à sala ${roomCode}! Aguardando o Host iniciar...`);
         sendToHost({ type: 'hello', name: myName, heroId: myHeroId });
       });
 
       hostConn.on('data', data => {
         if (!data || !data.type) return;
-        if (data.type === 'full') {
+        if (data.type === 'welcome') {
+          clearTimers();
+          sendToHost({ type: 'hello', name: myName, heroId: myHeroId });
+          if (data.roster) { roster = data.roster; callbacks.onRoster(roster); }
+        } else if (data.type === 'full') {
           callbacks.onStatus('Esta sala já está cheia (5/5 jogadores).');
-          leave();
+          leave(true);
         } else if (data.type === 'roster') {
           roster = data.roster || [];
           callbacks.onRoster(roster);
@@ -210,17 +264,27 @@ const SquadNet = (() => {
       });
 
       const onClosed = () => {
+        clearTimers();
         callbacks.onStatus('Conexão com o Host encerrada.');
         callbacks.onDisconnect();
-        leave();
+        leave(true);
       };
       hostConn.on('close', onClosed);
-      hostConn.on('error', onClosed);
+      hostConn.on('error', err => {
+        clearTimers();
+        callbacks.onStatus(`Erro na conexão com a sala ${roomCode}: ${err.type || err.message || err}`);
+        leave(true);
+      });
     });
 
     peer.on('error', err => {
-      callbacks.onStatus(`Não foi possível conectar à sala ${roomCode} (${err.type || err.message}).`);
-      leave();
+      clearTimers();
+      if (err.type === 'peer-unavailable') {
+        callbacks.onStatus(`Sala ${roomCode} não encontrada! Verifique o código e se o Host manteve a aba aberta.`);
+      } else {
+        callbacks.onStatus(`Erro de rede (${err.type || err.message}). Tente novamente!`);
+      }
+      leave(true);
     });
   }
 
