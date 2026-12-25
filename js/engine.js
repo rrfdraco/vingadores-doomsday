@@ -107,9 +107,22 @@
 
   const keys = {};
   const mouse = { x: 0, y: 0, down: false };
-  let touchEnabled = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  let touchEnabled = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 820;
   let touchMove = { x: 0, y: 0 };
   let touchAtkHeld = false;
+
+  function autoAimNearestEnemy() {
+    if (!player || enemies.length === 0) return;
+    let best = enemies[0], bestD = Infinity;
+    enemies.forEach(e => {
+      const d = Math.hypot(e.x - player.x, e.y - player.y);
+      if (d < bestD) { bestD = d; best = e; }
+    });
+    if (best && bestD < 620) {
+      player.angle = Math.atan2(best.y - player.y, best.x - player.x);
+      player.facingLeft = best.x < player.x;
+    }
+  }
 
   function resize() {
     canvas.width = window.innerWidth;
@@ -2963,7 +2976,7 @@
     document.getElementById('hudOverlay').classList.remove('hidden');
     document.getElementById('btnDevPanel').classList.toggle('hidden', !devState.unlocked);
     if (!devState.unlocked) document.getElementById('devPanel').classList.add('hidden');
-    if (touchEnabled) document.getElementById('touchControls').classList.remove('hidden');
+    document.getElementById('touchControls').classList.toggle('hidden', !touchEnabled);
 
     isRunning = true; isPaused = false;
     if (selectedMode === 'story') { buildArena(STORY_CHAPTERS[0].arena); openStoryBriefing(); }
@@ -3121,6 +3134,12 @@
     const on = AudioFX.toggle();
     document.getElementById('btnAudio').textContent = `SOM: ${on ? 'ON' : 'OFF'}`;
   };
+  document.getElementById('btnTouchToggle').onclick = () => {
+    touchEnabled = !touchEnabled;
+    document.getElementById('touchControls').classList.toggle('hidden', !touchEnabled);
+    document.getElementById('btnTouchToggle').textContent = touchEnabled ? 'TOUCH: ON' : 'TOUCH: OFF';
+  };
+  document.getElementById('btnTouchToggle').textContent = touchEnabled ? 'TOUCH: ON' : 'TOUCH: OFF';
 
   function renderAchievementsModal() {
     const el = document.getElementById('achList');
@@ -3165,13 +3184,37 @@
     });
     const resetJoy = () => { joyId = null; touchMove.x = 0; touchMove.y = 0; joyKnob.style.transform = 'translate(-50%, -50%)'; };
     joyBase.addEventListener('touchend', resetJoy); joyBase.addEventListener('touchcancel', resetJoy);
-    document.getElementById('touchQ').addEventListener('touchstart', e => { e.preventDefault(); triggerSkillQ(); });
-    document.getElementById('touchE').addEventListener('touchstart', e => { e.preventDefault(); triggerSkillE(); });
-    document.getElementById('touchSpace').addEventListener('touchstart', e => { e.preventDefault(); triggerDash(); });
-    document.getElementById('touchR').addEventListener('touchstart', e => { e.preventDefault(); triggerUltimate(); });
+    document.getElementById('touchQ').addEventListener('touchstart', e => {
+      e.preventDefault();
+      if (!isRunning || isPaused || !player || player.downed) return;
+      autoAimNearestEnemy();
+      if (SquadNet.isClient()) SquadNet.clientSendAction('q', player.angle);
+      else triggerSkillQ();
+    });
+    document.getElementById('touchE').addEventListener('touchstart', e => {
+      e.preventDefault();
+      if (!isRunning || isPaused || !player || player.downed) return;
+      autoAimNearestEnemy();
+      if (SquadNet.isClient()) SquadNet.clientSendAction('e', player.angle);
+      else triggerSkillE();
+    });
+    document.getElementById('touchSpace').addEventListener('touchstart', e => {
+      e.preventDefault();
+      if (!isRunning || isPaused || !player || player.downed) return;
+      triggerDash();
+      if (SquadNet.isClient()) SquadNet.clientSendAction('dash', player.angle);
+    });
+    document.getElementById('touchR').addEventListener('touchstart', e => {
+      e.preventDefault();
+      if (!isRunning || isPaused || !player || player.downed) return;
+      autoAimNearestEnemy();
+      if (SquadNet.isClient()) SquadNet.clientSendAction('r', player.angle);
+      else triggerUltimate();
+    });
     const tAtk = document.getElementById('touchAtk');
-    tAtk.addEventListener('touchstart', e => { e.preventDefault(); touchAtkHeld = true; });
+    tAtk.addEventListener('touchstart', e => { e.preventDefault(); touchAtkHeld = true; autoAimNearestEnemy(); });
     tAtk.addEventListener('touchend', () => { touchAtkHeld = false; });
+    tAtk.addEventListener('touchcancel', () => { touchAtkHeld = false; });
   }
 
   function loop(ts) {
@@ -3492,6 +3535,7 @@
       document.getElementById('startOverlay').classList.add('hidden');
       document.getElementById('endModal').classList.add('hidden');
       document.getElementById('hudOverlay').classList.remove('hidden');
+      document.getElementById('touchControls').classList.toggle('hidden', !touchEnabled);
       isRunning = true; isPaused = false;
       AudioFX.startMusic(false);
     },

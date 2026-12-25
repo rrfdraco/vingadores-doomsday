@@ -16,7 +16,7 @@
   <div class="crt-overlay"></div>
 
   <!-- Main Game Canvas -->
-  <canvas id="gameCanvas" class="block w-screen h-screen cursor-crosshair"></canvas>
+  <canvas id="gameCanvas" class="block w-screen h-screen cursor-crosshair touch-none"></canvas>
 
   <!-- ==================== TOP HUD (IN-GAME) ==================== -->
   <div id="hudOverlay" class="hidden fixed inset-0 pointer-events-none z-30">
@@ -122,9 +122,10 @@
     <div class="absolute top-3 right-3 flex flex-col items-end gap-2 pointer-events-auto">
       <div class="flex flex-wrap justify-end gap-1.5">
         <button id="btnDevPanel" class="hidden pixel-box bg-amber-950/95 hover:bg-amber-800 border border-amber-400 px-2.5 py-1.5 font-pixel text-[8px] text-amber-300" title="Painel Desenvolvedor (F9)">DEV</button>
-        <button id="btnMusic" class="pixel-box bg-slate-950/90 hover:bg-slate-800 border border-slate-600 px-2.5 py-1.5 font-pixel text-[8px] text-sky-300" title="Alternar Música">BGM: ON</button>
-        <button id="btnAudio" class="pixel-box bg-slate-950/90 hover:bg-slate-800 border border-slate-600 px-2.5 py-1.5 font-pixel text-[8px] text-emerald-300" title="Alternar Som">SOM: ON</button>
-        <button id="btnPause" class="pixel-box bg-slate-950/90 hover:bg-slate-800 border border-slate-600 px-2.5 py-1.5 font-pixel text-[8px] text-slate-200" title="Pausar (ESC)">PAUSA</button>
+        <button id="btnTouchToggle" class="pixel-box bg-slate-950/90 hover:bg-slate-800 border border-slate-600 px-2 py-1.5 font-pixel text-[7px] sm:text-[8px] text-cyan-300" title="Alternar Controles Mobile">TOUCH</button>
+        <button id="btnMusic" class="pixel-box bg-slate-950/90 hover:bg-slate-800 border border-slate-600 px-2 py-1.5 font-pixel text-[7px] sm:text-[8px] text-sky-300" title="Alternar Música">BGM: ON</button>
+        <button id="btnAudio" class="pixel-box bg-slate-950/90 hover:bg-slate-800 border border-slate-600 px-2 py-1.5 font-pixel text-[7px] sm:text-[8px] text-emerald-300" title="Alternar Som">SOM: ON</button>
+        <button id="btnPause" class="pixel-box bg-slate-950/90 hover:bg-slate-800 border border-slate-600 px-2 py-1.5 font-pixel text-[7px] sm:text-[8px] text-slate-200" title="Pausar (ESC)">PAUSA</button>
       </div>
       <div class="hidden sm:block pixel-box bg-slate-950/90 border-2 border-slate-700 p-1">
         <canvas id="miniCanvas" width="150" height="100" class="block w-[150px] h-[100px]"></canvas>
@@ -220,24 +221,24 @@
     </div>
 
     <!-- Mobile Touch Controls -->
-    <div id="touchControls" class="hidden fixed inset-x-0 bottom-0 p-4 flex justify-between items-end pointer-events-none z-40">
-      <div id="touchJoyBase" class="w-32 h-32 rounded-full bg-slate-900/55 border-2 border-emerald-500/60 relative pointer-events-auto touch-none">
-        <div id="touchJoyKnob" class="w-12 h-12 rounded-full bg-emerald-400/75 border-2 border-white absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"></div>
+    <div id="touchControls" class="hidden fixed inset-x-0 bottom-0 p-3 sm:p-5 flex justify-between items-end pointer-events-none z-40">
+      <div id="touchJoyBase" class="w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-slate-900/60 border-2 border-emerald-400/70 relative pointer-events-auto touch-none shadow-lg shadow-emerald-950/50">
+        <div id="touchJoyKnob" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-emerald-400/85 border-2 border-white absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 shadow"></div>
       </div>
-      <div class="grid grid-cols-2 gap-2 pointer-events-auto">
-        <button id="touchQ" class="w-14 h-14 rounded-lg bg-sky-900/80 border-2 border-sky-400 font-pixel text-[8px] text-white flex flex-col items-center justify-center">
+      <div class="grid grid-cols-2 gap-2 pointer-events-auto touch-none">
+        <button id="touchQ" class="w-16 h-14 rounded-xl bg-sky-900/85 active:scale-95 border-2 border-sky-400 font-pixel text-[8px] text-white flex flex-col items-center justify-center touch-none">
           <span>Q</span><span id="tCdTextQ" class="text-[7px] text-sky-200 mt-1">OK</span>
         </button>
-        <button id="touchE" class="w-14 h-14 rounded-lg bg-purple-900/80 border-2 border-purple-400 font-pixel text-[8px] text-white flex flex-col items-center justify-center">
+        <button id="touchE" class="w-16 h-14 rounded-xl bg-purple-900/85 active:scale-95 border-2 border-purple-400 font-pixel text-[8px] text-white flex flex-col items-center justify-center touch-none">
           <span>E</span><span id="tCdTextE" class="text-[7px] text-purple-200 mt-1">OK</span>
         </button>
-        <button id="touchSpace" class="w-14 h-14 rounded-lg bg-emerald-900/80 border-2 border-emerald-400 font-pixel text-[8px] text-white flex flex-col items-center justify-center">
+        <button id="touchSpace" class="w-16 h-14 rounded-xl bg-emerald-900/85 active:scale-95 border-2 border-emerald-400 font-pixel text-[8px] text-white flex flex-col items-center justify-center touch-none">
           <span>DASH</span><span id="tCdTextSpace" class="text-[7px] text-emerald-200 mt-1">OK</span>
         </button>
-        <button id="touchR" class="w-14 h-14 rounded-lg bg-amber-900/85 border-2 border-amber-400 font-pixel text-[8px] text-white flex flex-col items-center justify-center">
+        <button id="touchR" class="w-16 h-14 rounded-xl bg-amber-900/90 active:scale-95 border-2 border-amber-400 font-pixel text-[8px] text-white flex flex-col items-center justify-center touch-none">
           <span>ULT</span><span id="tCdTextR" class="text-[7px] text-amber-200 mt-1">0%</span>
         </button>
-        <button id="touchAtk" class="col-span-2 h-14 rounded-lg bg-red-800/85 border-2 border-red-400 font-pixel text-[9px] text-white">
+        <button id="touchAtk" class="col-span-2 h-14 rounded-xl bg-red-700/90 active:bg-red-500 border-2 border-red-300 font-pixel text-[9px] text-white touch-none shadow-lg">
           ATACAR
         </button>
       </div>
@@ -405,8 +406,8 @@
   </div>
 
   <!-- ==================== ONLINE SQUAD LOBBY MODAL (UP TO 5 PLAYERS) ==================== -->
-  <div id="squadModal" class="hidden fixed inset-0 z-50 bg-slate-950/92 flex items-center justify-center p-4">
-    <div class="pixel-box max-w-xl w-full bg-slate-950 border-2 border-cyan-400 p-5 flex flex-col gap-3">
+  <div id="squadModal" class="hidden fixed inset-0 z-50 bg-slate-950/92 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="pixel-box max-w-xl w-full max-h-[92vh] overflow-y-auto custom-scroll bg-slate-950 border-2 border-cyan-400 p-4 sm:p-5 flex flex-col gap-3">
       <div class="flex items-center justify-between">
         <div>
           <div class="font-pixel text-[8px] text-cyan-400 mb-1">MULTIPLAYER CO-OP P2P (WEBRTC)</div>

@@ -2,6 +2,17 @@
 const SquadNet = (() => {
   const MAX_PLAYERS = 5;
   const ROOM_PREFIX = 'vd-squad-';
+  const PEER_CONFIG = {
+    debug: 0,
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' }
+      ]
+    }
+  };
 
   let peer = null;
   let role = 'offline'; // 'offline' | 'host' | 'client'
@@ -83,7 +94,7 @@ const SquadNet = (() => {
     callbacks.onStatus('Criando sala online...');
 
     const peerId = ROOM_PREFIX + roomCode.toLowerCase();
-    peer = new Peer(peerId, { debug: 0 });
+    peer = new Peer(peerId, PEER_CONFIG);
 
     peer.on('open', id => {
       myId = id;
@@ -172,11 +183,11 @@ const SquadNet = (() => {
     role = 'client';
     callbacks.onStatus(`Conectando à sala ${roomCode}...`);
 
-    peer = new Peer(undefined, { debug: 0 });
+    peer = new Peer(undefined, PEER_CONFIG);
     peer.on('open', id => {
       myId = id;
       const hostPeerId = ROOM_PREFIX + roomCode.toLowerCase();
-      hostConn = peer.connect(hostPeerId, { reliable: false });
+      hostConn = peer.connect(hostPeerId, { reliable: true });
 
       hostConn.on('open', () => {
         callbacks.onStatus(`Conectado ao Squad ${roomCode}! Aguardando o Host iniciar...`);
