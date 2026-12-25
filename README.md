@@ -1,14 +1,10 @@
-# VINGADORES: DOOMSDAY — Build v2.0 (ULTRA EDITION)
+# VINGADORES: SAGA DO MULTIVERSO — Build v3.0 (MCU & Doomsday Edition)
 
-Jogo de ação roguelite HD-2D em HTML5 Canvas + Tailwind CSS com **26+ heróis jogáveis**, sistema de **XP & Level Up** com poderes automáticos estilo *Vampire Survivors*, **Trilha Sonora Dinâmica** (Combate & Chefe), **8 Chefes com padrões únicos**, **Sinergia de Duplas com Aliado IA**, **3 Dificuldades**, **Conquistas** e **Pergaminhos Secretos (Spells) + Modo Desenvolvedor**.
+Jogo de ação roguelite HD-2D em HTML5 Canvas + Tailwind CSS abrangendo toda a **Saga dos Vingadores no UCM + Doomsday**: **34+ heróis jogáveis**, **6 arenas clássicas** (Torre dos Vingadores em Nova York, Wakanda, Ruínas de Titã, Latvéria, Mansão X e O Vazio), **Modo História (6 Capítulos)** enfrentando **Sentinela Prime, Ultron Supremo, Malcora, Vespera & Morriga, Thanos (Manopla do Infinito) e Doutor Destino (3 Fases)**, **Squad Online Co-op (até 5 jogadores PC + Mobile)**, **XP & Level Up** com poderes automáticos estilo *Vampire Survivors*, **Trilha Sonora Dinâmica** e **Conquistas**.
 
 ## Jogar Online (GitHub Pages)
 Disponível em: **https://rrfdraco.github.io/vingadores-doomsday/**
 
 ## Controles
-- **WASD / Setas:** Mover
-- **Mouse / Botão Esquerdo:** Mirar e atacar
-- **Q / E:** Habilidades exclusivas do herói
-- **Espaço:** Esquiva (Dash com invulnerabilidade)
-- **R:** Ultimate (quando atingir 100%)
-- **ESC:** Pausar
+- **Desktop:** `WASD` mover • `Mouse` mirar/atacar • `Q / E / Espaço / R` habilidades • `ESC` pausar
+- **Mobile:** Joystick esquerdo + botões `Q / E / DASH / ULT / ATACAR` com auto-mira

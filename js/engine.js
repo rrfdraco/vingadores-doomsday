@@ -183,7 +183,44 @@
       }
     }
 
-    if (arenaKey === 'latveria') {
+    if (arenaKey === 'nyc') {
+      fctx.fillStyle = '#1e293b';
+      fctx.fillRect(ARENA_W / 2 - 120, 40, 240, ARENA_H - 80);
+      fctx.fillRect(40, ARENA_H / 2 - 90, ARENA_W - 80, 180);
+      fctx.fillStyle = '#facc15';
+      for (let x = 80; x < ARENA_W - 80; x += 90) fctx.fillRect(x, ARENA_H / 2 - 4, 44, 8);
+      fctx.save();
+      fctx.translate(ARENA_W / 2, ARENA_H / 2);
+      fctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      fctx.beginPath(); fctx.arc(0, 0, 190, 0, Math.PI * 2); fctx.fill();
+      fctx.strokeStyle = '#38bdf8'; fctx.lineWidth = 10;
+      fctx.beginPath(); fctx.arc(0, 0, 182, 0, Math.PI * 2); fctx.stroke();
+      fctx.strokeStyle = '#e0f2fe'; fctx.lineWidth = 18;
+      fctx.beginPath(); fctx.moveTo(-75, 95); fctx.lineTo(10, -110); fctx.lineTo(70, 95); fctx.stroke();
+      fctx.beginPath(); fctx.moveTo(-55, 22); fctx.lineTo(65, 22); fctx.stroke();
+      fctx.restore();
+    } else if (arenaKey === 'wakanda') {
+      fctx.strokeStyle = 'rgba(168, 85, 247, 0.42)';
+      fctx.lineWidth = 5;
+      for (let i = 0; i < 12; i++) {
+        const rx = 140 + (i * 179) % (ARENA_W - 280);
+        const ry = 120 + (i * 251) % (ARENA_H - 240);
+        fctx.beginPath(); fctx.moveTo(rx, ry); fctx.lineTo(rx + 80, ry + 20); fctx.lineTo(rx + 120, ry - 30); fctx.stroke();
+      }
+      fctx.strokeStyle = 'rgba(250, 204, 21, 0.25)';
+      fctx.lineWidth = 6;
+      [210, 380].forEach(rad => { fctx.beginPath(); fctx.arc(ARENA_W / 2, ARENA_H / 2, rad, 0, Math.PI * 2); fctx.stroke(); });
+    } else if (arenaKey === 'titan') {
+      fctx.strokeStyle = 'rgba(249, 115, 22, 0.4)';
+      fctx.lineWidth = 5;
+      for (let i = 0; i < 14; i++) {
+        const rx = 150 + (i * 193) % (ARENA_W - 300);
+        const ry = 130 + (i * 227) % (ARENA_H - 260);
+        fctx.beginPath(); fctx.moveTo(rx, ry); fctx.lineTo(rx + 70, ry + 40); fctx.lineTo(rx + 130, ry + 10); fctx.stroke();
+      }
+      fctx.fillStyle = 'rgba(124, 45, 18, 0.35)';
+      fctx.beginPath(); fctx.arc(ARENA_W / 2, ARENA_H / 2, 230, 0, Math.PI * 2); fctx.fill();
+    } else if (arenaKey === 'latveria') {
       fctx.fillStyle = '#064e3b';
       fctx.fillRect(ARENA_W / 2 - 86, 40, 172, ARENA_H - 80);
       fctx.fillStyle = '#047857';
@@ -1010,6 +1047,12 @@
           r: 10, dmg: def.dmg * 1.15, color: '#f8fafc', slow: 3.8, pierce: 2, hitSet: new Set(), life: 0.72
         });
       }
+    } else if (def.qType === 'plantMines') {
+      for (let i = 0; i < 3; i++) {
+        const a = ang + (i - 1) * 0.85;
+        mines.push({ x: player.x + Math.cos(a) * 58, y: player.y + Math.sin(a) * 58, r: 85, dmg: def.dmg * 2.4, color: def.color, life: 12 });
+      }
+      spawnText(player.x, player.y - 30, 'MINAS!', def.color, 9);
     } else if (def.qType === 'homingMissiles') {
       spawnHomingMissiles(5, def.dmg * 1.45, def.color);
     } else if (def.qType === 'cardBarrage') {
@@ -1060,7 +1103,18 @@
     player.cdE = def.eCd * runMods.cdMult;
     AudioFX.skill();
 
-    if (def.eType === 'targetedLightning') {
+    if (def.eType === 'chainBlast') {
+      const sorted = enemies.slice().sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y)).slice(0, 5);
+      let prevX = player.x, prevY = player.y;
+      sorted.forEach(e => {
+        if (Math.hypot(e.x - prevX, e.y - prevY) < 380) {
+          lightningArcs.push({ x1: prevX, y1: prevY, x2: e.x, y2: e.y, color: '#38bdf8', life: 0.28, maxLife: 0.28 });
+          damageEnemy(e, def.dmg * 1.9, '#38bdf8');
+          e.slowTimer = Math.max(e.slowTimer || 0, 1.8);
+          prevX = e.x; prevY = e.y;
+        }
+      });
+    } else if (def.eType === 'targetedLightning') {
       const targets = enemies.slice().sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y)).slice(0, 5);
       for (let i = 0; i < 5; i++) {
         const tx = targets[i] ? targets[i].x : player.x + Math.cos(i * 1.25) * 140;
@@ -1412,14 +1466,14 @@
       showWaveBanner(`CAPÍTULO ${ch.chapter} • ONDA ${waveInChapter}/${ch.waves}`);
       if (waveInChapter === ch.waves) {
         spawnEnemy(ch.boss, ARENA_W / 2, 240, 1 + chapterIdx * 0.08);
-        if (ch.chapter === 3) spawnEnemy('morriga', ARENA_W / 2 + 160, 260, 0.9);
+        if (ch.chapter === 4) spawnEnemy('morriga', ARENA_W / 2 + 160, 260, 0.9);
         AudioFX.bossWarn();
         showWaveBanner(`CHEFE: ${ch.bossTitle}!`, 3.2);
       }
     } else {
       showWaveBanner(`ARENA INFINITA • ONDA ${endlessWave}`);
       if (endlessWave % 3 === 0) {
-        const bossKeys = ['sentinel', 'malcora', 'vespera', 'morriga', 'doom'];
+        const bossKeys = ['sentinel', 'ultron', 'malcora', 'vespera', 'morriga', 'thanos', 'doom'];
         const bKey = bossKeys[(Math.floor(endlessWave / 3) - 1) % bossKeys.length];
         spawnEnemy(bKey, ARENA_W / 2, 240, scaleMult * 0.9);
         AudioFX.bossWarn();
@@ -1930,8 +1984,29 @@
 
       // UNIQUE BOSS SPECIAL PATTERNS!
       if (e.isBoss && e.specialCd <= 0 && e.slowTimer <= 0.1) {
-        e.specialCd = e.phase === 3 ? 2.5 : 3.8;
-        if (e.type === 'vespera' || e.type === 'morriga' || e.type === 'malcora') {
+        e.specialCd = e.phase === 3 ? 2.5 : 3.6;
+        if (e.type === 'ultron') {
+          const a = Math.atan2(player.y - e.y, player.x - e.x);
+          const ex = e.x + Math.cos(a) * 520, ey = e.y + Math.sin(a) * 520;
+          beams.push({ x1: e.x, y1: e.y, x2: ex, y2: ey, color: '#ef4444', width: 16, life: 0.3, maxLife: 0.3 });
+          if (distPointToSegment(player.x, player.y, e.x, e.y, ex, ey) <= 30) damagePlayer(e.dmg * 1.2);
+          for (let k = 0; k < 6; k++) {
+            const ra = animClock + (Math.PI * 2 * k) / 6;
+            projectiles.push({ from: 'enemy', x: e.x, y: e.y, vx: Math.cos(ra) * 320, vy: Math.sin(ra) * 320, r: 8, dmg: e.dmg * 0.85, color: '#ef4444', life: 2.0 });
+          }
+          if (enemies.length < 8) spawnEnemy('doombot', e.x + 80, e.y + 40, 0.85);
+        } else if (e.type === 'thanos') {
+          player.x += (e.x - player.x) * 0.2; player.y += (e.y - player.y) * 0.2;
+          resolveCollisions(player);
+          spawnText(e.x, e.y - 36, 'MANOPLA DO INFINITO!', '#facc15', 9);
+          for (let k = 0; k < 10; k++) {
+            const ra = animClock + (Math.PI * 2 * k) / 10;
+            projectiles.push({ from: 'enemy', x: e.x, y: e.y, vx: Math.cos(ra) * 310, vy: Math.sin(ra) * 310, r: 9, dmg: e.dmg * 0.9, color: '#a855f7', life: 2.2 });
+          }
+          for (let k = 0; k < 3; k++) {
+            telegraphs.push({ x: player.x + (Math.random() - 0.5) * 160, y: player.y + (Math.random() - 0.5) * 160, r: 74, dmg: e.dmg * 1.35, color: '#f97316', life: 0.95, maxLife: 0.95 });
+          }
+        } else if (e.type === 'vespera' || e.type === 'morriga' || e.type === 'malcora') {
           // Witch Bullet-Hell Ring + Fire/Void Telegraph
           const col = e.type === 'malcora' ? '#f97316' : (e.type === 'vespera' ? '#c084fc' : '#34d399');
           for (let k = 0; k < 8; k++) {
@@ -2466,12 +2541,12 @@
     renderList.forEach(item => {
       if (item.kind === 'enemy') {
         const e = item.data;
-        const sc = e.type === 'doom' ? 2.4 : (e.type === 'sentinel' ? 2.3 : (e.isBoss ? 2.2 : 2.1));
+        const sc = (e.type === 'doom' || e.type === 'thanos') ? 2.5 : (e.type === 'sentinel' || e.type === 'ultron' ? 2.3 : (e.isBoss ? 2.2 : 2.1));
         const wf = Math.floor(e.walkT) % 2;
 
         if (e.isBoss) {
           const bCol = e.type === 'doom' ? (e.phase === 3 ? '#facc15' : '#10b981')
-            : (e.type === 'malcora' ? '#f97316' : (e.type === 'vespera' ? '#c084fc' : (e.type === 'morriga' ? '#34d399' : '#ef4444')));
+            : (e.type === 'thanos' ? '#a855f7' : (e.type === 'ultron' ? '#ef4444' : (e.type === 'malcora' ? '#f97316' : (e.type === 'vespera' ? '#c084fc' : (e.type === 'morriga' ? '#34d399' : '#ef4444')))));
           ctx.save();
           const bGrad = ctx.createRadialGradient(e.x, e.y + 12, 8, e.x, e.y + 12, e.radius + 34);
           bGrad.addColorStop(0, bCol + '55'); bGrad.addColorStop(1, 'rgba(0,0,0,0)');
@@ -2707,7 +2782,7 @@
     if (player.megaBeamTimer > 0) {
       const ex = player.x + Math.cos(player.angle) * 680;
       const ey = player.y + Math.sin(player.angle) * 680;
-      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 56 + Math.sin(animClock * 40) * 8;
+      ctx.strokeStyle = player.def.id === 'vision' ? '#facc15' : '#ef4444'; ctx.lineWidth = 56 + Math.sin(animClock * 40) * 8;
       ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(ex, ey); ctx.stroke();
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 22;
       ctx.stroke();

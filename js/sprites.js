@@ -23,7 +23,7 @@ function createSpriteFrames(id, look, opts = {}) {
       glow: '#38bdf8'
     }, look || {});
 
-    const isBig = opts.big || id === 'thing' || id === 'sentinel' || id === 'beast';
+    const isBig = opts.big || id === 'thing' || id === 'sentinel' || id === 'beast' || id === 'thanos';
     const by = frame === 1 ? 1 : 0;
     const bx = isBig ? 9 : 11;
     const bw = isBig ? 14 : 10;
@@ -95,7 +95,44 @@ function createSpriteFrames(id, look, opts = {}) {
     px(bx, by + 18, bw, 2, L.trim);
     px(15, by + 18, 2, 2, '#facc15');
 
-    if (id === 'thor') {
+    if (id === 'ironman') {
+      px(12, by + 11, 8, 7, '#dc2626');
+      px(14, by + 12, 4, 4, '#38bdf8');
+      px(15, by + 13, 2, 2, '#ffffff');
+      px(11, by + 16, 10, 2, '#facc15');
+    } else if (id === 'warmachine') {
+      px(12, by + 11, 8, 7, '#334155');
+      px(15, by + 13, 2, 2, '#ef4444');
+      px(bx + bw - 1, by + 6, 4, 4, '#94a3b8');
+      px(bx + bw + 2, by + 7, 3, 2, '#cbd5e1');
+    } else if (id === 'vision') {
+      px(14, by + 11, 4, 4, '#facc15');
+      px(15, by + 12, 2, 2, '#fde047');
+    } else if (id === 'blackwidow') {
+      px(15, by + 18, 2, 2, '#ef4444');
+      px(12, by + 12, 1, 5, '#334155'); px(19, by + 12, 1, 5, '#334155');
+    } else if (id === 'hawkeye') {
+      px(bx - 3, by + 6, 3, 6, '#78350f');
+      px(bx - 3, by + 4, 1, 2, '#a855f7'); px(bx - 1, by + 4, 1, 2, '#a855f7');
+      px(13, by + 11, 6, 6, '#581c87');
+    } else if (id === 'starlord') {
+      px(13, by + 11, 6, 7, '#475569');
+      px(11, by + 10, 2, 8, '#7f1d1d'); px(19, by + 10, 2, 8, '#7f1d1d');
+    } else if (id === 'rocket') {
+      px(12, by + 11, 8, 6, '#ea580c');
+      px(14, by + 12, 4, 4, '#1d4ed8');
+    } else if (id === 'valkyrie') {
+      px(12, by + 11, 8, 6, '#f8fafc');
+      px(13, by + 12, 6, 2, '#94a3b8');
+    } else if (id === 'ultron') {
+      px(12, by + 11, 8, 7, '#94a3b8');
+      px(14, by + 12, 4, 3, '#ef4444');
+      px(15, by + 13, 2, 1, '#fca5a5');
+    } else if (id === 'thanos') {
+      px(bx, by + 10, bw, 9, '#ca8a04');
+      px(bx + 2, by + 11, bw - 4, 6, '#1e3a8a');
+      px(14, by + 12, 4, 4, '#facc15');
+    } else if (id === 'thor') {
       // Asgardian Armor Discs
       px(13, by + 11, 2, 2, '#e2e8f0'); px(17, by + 11, 2, 2, '#e2e8f0');
       px(13, by + 14, 2, 2, '#94a3b8'); px(17, by + 14, 2, 2, '#94a3b8');
@@ -218,7 +255,40 @@ function createSpriteFrames(id, look, opts = {}) {
     px(11, by + 2, 10, 8, L.skin);
     px(10, by + 1, 12, 3, L.hair);
 
-    if (id === 'wolverine') {
+    if (id === 'ironman') {
+      px(11, by + 1, 10, 9, '#dc2626');
+      px(12, by + 3, 8, 6, '#facc15');
+      px(12, by + 4, 3, 2, '#38bdf8');
+      px(17, by + 4, 3, 2, '#38bdf8');
+    } else if (id === 'warmachine') {
+      px(11, by + 1, 10, 9, '#334155');
+      px(12, by + 3, 8, 6, '#64748b');
+      px(12, by + 4, 3, 2, '#ef4444');
+      px(17, by + 4, 3, 2, '#ef4444');
+    } else if (id === 'vision') {
+      px(11, by + 2, 10, 8, '#b91c1c');
+      px(15, by + 2, 2, 2, '#fde047');
+      px(13, by + 5, 2, 1, '#e0f2fe');
+      px(17, by + 5, 2, 1, '#e0f2fe');
+    } else if (id === 'starlord') {
+      px(11, by + 2, 10, 8, '#475569');
+      px(10, by + 1, 12, 2, '#78350f');
+      px(12, by + 4, 3, 2, '#ef4444');
+      px(17, by + 4, 3, 2, '#ef4444');
+    } else if (id === 'rocket') {
+      px(10, by + 0, 3, 3, '#78350f'); px(19, by + 0, 3, 3, '#78350f');
+      px(11, by + 2, 10, 8, '#92400e');
+      px(12, by + 4, 3, 2, '#0f172a'); px(17, by + 4, 3, 2, '#0f172a');
+      px(13, by + 4, 1, 1, '#ffffff'); px(18, by + 4, 1, 1, '#ffffff');
+    } else if (id === 'ultron') {
+      px(11, by + 1, 10, 9, '#cbd5e1');
+      px(12, by + 4, 3, 2, '#ef4444'); px(17, by + 4, 3, 2, '#ef4444');
+      px(13, by + 7, 6, 2, '#ef4444');
+    } else if (id === 'thanos') {
+      px(10, by + 1, 12, 4, '#facc15');
+      px(11, by + 4, 10, 6, '#7e22ce');
+      px(13, by + 5, 2, 1, '#fde047'); px(17, by + 5, 2, 1, '#fde047');
+    } else if (id === 'wolverine') {
       // Iconic Yellow Mask with Black Pointed Wing-Ears!
       px(11, by + 2, 10, 6, '#facc15');
       px(12, by + 7, 8, 3, '#f1c27d'); // exposed jaw
@@ -328,7 +398,25 @@ function createSpriteFrames(id, look, opts = {}) {
     }
 
     // ==================== ICONIC WEAPONS IN HANDS ====================
-    if (id === 'thor') {
+    if (id === 'thanos') {
+      px(bx - 5, by + 16, 5, 6, '#facc15');
+      px(bx - 4, by + 17, 1, 1, '#a855f7');
+      px(bx - 2, by + 17, 1, 1, '#3b82f6');
+      px(bx - 4, by + 19, 1, 1, '#ef4444');
+      px(bx - 2, by + 19, 1, 1, '#10b981');
+    } else if (id === 'hawkeye') {
+      px(bx + bw + 2, by + 10, 2, 12, '#7c3aed');
+      px(bx + bw + 1, by + 12, 1, 8, '#e2e8f0');
+    } else if (id === 'valkyrie') {
+      px(bx + bw + 2, by + 6, 2, 14, '#e2e8f0');
+      px(bx + bw + 1, by + 16, 4, 2, '#facc15');
+    } else if (id === 'rocket') {
+      px(bx + bw + 1, by + 14, 7, 4, '#334155');
+      px(bx + bw + 6, by + 15, 2, 2, '#38bdf8');
+    } else if (id === 'starlord') {
+      px(bx - 5, by + 17, 3, 2, '#94a3b8');
+      px(bx + bw + 2, by + 17, 3, 2, '#94a3b8');
+    } else if (id === 'thor') {
       // STORMBREAKER (Groot wood handle + massive axe blade + hammer back + lightning)
       px(bx + bw + 2, by + 8, 2, 14, '#78350f');
       px(bx + bw + 1, by + 6, 6, 5, '#cbd5e1');
@@ -435,6 +523,14 @@ function initSprites() {
   SPRITES.doom = createSpriteFrames('doom', {
     skin: '#94a3b8', hair: '#047857', primary: '#64748b', secondary: '#1e293b', trim: '#facc15', cape: '#059669', glow: '#10b981'
   }, { hood: true, big: true });
+
+  SPRITES.ultron = createSpriteFrames('ultron', {
+    skin: '#cbd5e1', hair: '#94a3b8', primary: '#64748b', secondary: '#1e293b', trim: '#ef4444', glow: '#ef4444'
+  }, { big: true });
+
+  SPRITES.thanos = createSpriteFrames('thanos', {
+    skin: '#7e22ce', hair: '#facc15', primary: '#ca8a04', secondary: '#1e3a8a', trim: '#facc15', glow: '#a855f7'
+  }, { big: true });
 }
 
 function drawPixelSprite(ctx, spriteFrames, x, y, scale = 2.1, facingLeft = false, frameIdx = 0, hitFlash = false) {

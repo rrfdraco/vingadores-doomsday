@@ -1,5 +1,26 @@
 // ==================== ARENA THEMES ====================
 const ARENA_THEMES = {
+  nyc: {
+    name: 'Torre dos Vingadores (Nova York)',
+    bgA: '#11161f', bgB: '#161d29', grid: '#243044',
+    accent: '#38bdf8', accent2: '#facc15',
+    emberA: '#38bdf8', emberB: '#facc15',
+    pillar: '#1e293b', pillarTop: '#475569', torchColor: '#38bdf8'
+  },
+  wakanda: {
+    name: 'Planície de Wakanda',
+    bgA: '#1c1512', bgB: '#241b17', grid: '#382a24',
+    accent: '#a855f7', accent2: '#facc15',
+    emberA: '#c084fc', emberB: '#facc15',
+    pillar: '#29202b', pillarTop: '#581c87', torchColor: '#c084fc'
+  },
+  titan: {
+    name: 'Ruínas de Titã',
+    bgA: '#1f120d', bgB: '#291711', grid: '#40241b',
+    accent: '#f97316', accent2: '#facc15',
+    emberA: '#fb923c', emberB: '#ef4444',
+    pillar: '#3b1d14', pillarTop: '#7c2d12', torchColor: '#f97316'
+  },
   latveria: {
     name: 'Cidadela de Latvéria',
     bgA: '#0b1216', bgB: '#101b20', grid: '#1a2f35',
@@ -23,8 +44,80 @@ const ARENA_THEMES = {
   }
 };
 
-// ==================== 26 BALANCED HEROES WITH RESPECTIVE AI PARTNERS ====================
+// ==================== 34 BALANCED MCU HEROES WITH RESPECTIVE AI PARTNERS ====================
 const HEROES = [
+  {
+    id: 'ironman', name: 'HOMEM DE FERRO', title: 'Armadura Mark 85', team: 'Vingadores', partnerId: 'warmachine',
+    style: 'Repulsores & Mísseis', color: '#ef4444', hp: 255, speed: 256, dmg: 26, range: 380, cdAtk: 0.27, crit: 0.19,
+    atkType: 'twinShot', atkName: 'Raios Repulsores',
+    qName: 'Unibeam Stark', qDesc: 'Dispara um feixe azul massivo do Reator Arc no peito!', qType: 'beam', qCd: 3.8,
+    eName: 'Micro-Mísseis', eDesc: 'Lança 5 micro-mísseis teleguiados dos ombros da armadura.', eType: 'homingMissiles', eCd: 6.4,
+    rName: 'Protocolo Festa em Casa', rDesc: 'Chuva de 18 mísseis Stark + Drone auxiliar + escudo máximo!', rType: 'missileBarrage',
+    look: { skin: '#ef4444', hair: '#dc2626', primary: '#dc2626', secondary: '#b91c1c', trim: '#facc15', glow: '#38bdf8' }
+  },
+  {
+    id: 'hawkeye', name: 'GAVIÃO ARQUEIRO', title: 'Mestre do Arco', team: 'Vingadores', partnerId: 'blackwidow',
+    style: 'Flechas Táticas', color: '#a855f7', hp: 225, speed: 256, dmg: 32, range: 420, cdAtk: 0.30, crit: 0.24,
+    atkType: 'pierceLine', atkName: 'Flecha Perfurante',
+    qName: 'Flechas Explosivas', qDesc: 'Dispara leque de 5 flechas explosivas de alta precisão.', qType: 'cardBarrage', qCd: 3.7,
+    eName: 'Flecha de Choque', eDesc: 'Arco elétrico que salta entre até 5 inimigos próximos!', eType: 'chainBlast', eCd: 6.2,
+    rName: 'Chuva de Flechas Pym', rDesc: 'Tempestade de flechas gigantes explodindo por toda a arena!', rType: 'bifrost',
+    look: { skin: '#f1c27d', hair: '#78350f', primary: '#3b0764', secondary: '#1e293b', trim: '#a855f7', glow: '#c084fc' }
+  },
+  {
+    id: 'blackwidow', name: 'VIÚVA NEGRA', title: 'Natasha Romanoff', team: 'Vingadores', partnerId: 'hawkeye',
+    style: 'Espiã Elétrica', color: '#ef4444', hp: 225, speed: 268, dmg: 24, range: 335, cdAtk: 0.26, crit: 0.22,
+    atkType: 'twinShot', atkName: 'Picada da Viúva',
+    qName: 'Investida Letal', qDesc: 'Avanço acrobático cortando inimigos com bastões elétricos.', qType: 'katanaDash', qCd: 3.4,
+    eName: 'Descarga Dupla', eDesc: 'Choque em cadeia que paralisa até 5 inimigos!', eType: 'chainBlast', eCd: 6.2,
+    rName: 'Protocolo Vingadora', rDesc: 'Planta anel de 8 minas elétricas + explosão tática!', rType: 'mineRing',
+    look: { skin: '#f1c27d', hair: '#dc2626', primary: '#111827', secondary: '#0f172a', trim: '#ef4444', glow: '#38bdf8' }
+  },
+  {
+    id: 'vision', name: 'VISÃO', title: 'Joia da Mente', team: 'Vingadores', partnerId: 'ironman',
+    style: 'Laser & Fase', color: '#facc15', hp: 260, speed: 248, dmg: 33, range: 410, cdAtk: 0.31, crit: 0.19,
+    atkType: 'beamShot', atkName: 'Raio da Joia',
+    qName: 'Fase Sintética', qDesc: 'Atravessa inimigos intangível causando dano crítico!', qType: 'phaseDash', qCd: 3.6,
+    eName: 'Densidade Máxima', eDesc: 'Fica intangível/invisível + escudo de vibranium sintético!', eType: 'stealthShield', eCd: 7.2,
+    rName: 'Poder da Joia da Mente', rDesc: 'MEGA FEIXE DOURADO contínuo seguindo a mira por 2.4s!', rType: 'megaBeam',
+    look: { skin: '#b91c1c', hair: '#991b1b', primary: '#0f766e', secondary: '#991b1b', trim: '#facc15', cape: '#eab308', glow: '#fde047' }
+  },
+  {
+    id: 'warmachine', name: 'MÁQ. DE COMBATE', title: 'Artilharia Pesada', team: 'Vingadores', partnerId: 'ironman',
+    style: 'Artilharia', color: '#94a3b8', hp: 295, speed: 230, dmg: 26, range: 390, cdAtk: 0.28, crit: 0.17,
+    atkType: 'twinShot', atkName: 'Canhão de Ombro',
+    qName: 'Salva Ex-Wife', qDesc: 'Dispara 5 mísseis teleguiados explosivos de alto calibre.', qType: 'homingMissiles', qCd: 4.3,
+    eName: 'Blindagem Pesada', eDesc: 'Pulso explosivo ao redor + reforço de escudo blindado.', eType: 'kineticPulse', eCd: 6.6,
+    rName: 'Bombardeio Total', rDesc: 'Enxame de 18 mísseis pesados varrendo o campo de batalha!', rType: 'missileBarrage',
+    look: { skin: '#64748b', hair: '#475569', primary: '#334155', secondary: '#1e293b', trim: '#cbd5e1', glow: '#ef4444' }
+  },
+  {
+    id: 'starlord', name: 'SENHOR ESTRELAS', title: 'Líder dos Guardiões', team: 'Guardiões', partnerId: 'rocket',
+    style: 'Blasters & Gravidade', color: '#f97316', hp: 235, speed: 262, dmg: 25, range: 350, cdAtk: 0.26, crit: 0.21,
+    atkType: 'twinShot', atkName: 'Blasters Elementais',
+    qName: 'Mina Gravitacional', qDesc: 'Puxa todos os inimigos próximos para um vórtice e explode!', qType: 'magneticPull', qCd: 4.2,
+    eName: 'Ritmo & Granadas', eDesc: 'Recupera HP no ritmo + lança 3 granadas elementais!', eType: 'chimichanga', eCd: 7.2,
+    rName: 'Awesome Mix Vol. 3', rDesc: 'Espiral cósmica de 20 disparos elementais explosivos!', rType: 'cardSpiral',
+    look: { skin: '#475569', hair: '#78350f', primary: '#7f1d1d', secondary: '#1e293b', trim: '#94a3b8', glow: '#f97316' }
+  },
+  {
+    id: 'rocket', name: 'ROCKET RACCOON', title: 'Gênio Explosivo', team: 'Guardiões', partnerId: 'starlord',
+    style: 'Explosivos Pesados', color: '#fb923c', hp: 215, speed: 266, dmg: 30, range: 365, cdAtk: 0.28, crit: 0.22,
+    atkType: 'explosiveShot', atkName: 'Canhão Plasma',
+    qName: 'Campo de Minas', qDesc: 'Planta 3 minas de plasma de altíssimo dano no chão!', qType: 'plantMines', qCd: 4.2,
+    eName: 'Mísseis Improvisados', eDesc: 'Lança 5 mísseis teleguiados artesanais explosivos!', eType: 'homingMissiles', eCd: 6.4,
+    rName: 'Hadron Enforcer', rDesc: '3 ondas de explosão cósmica gigantesca em toda a arena!', rType: 'supernova',
+    look: { skin: '#78350f', hair: '#451a03', primary: '#ea580c', secondary: '#1e3a8a', trim: '#facc15', glow: '#38bdf8' }
+  },
+  {
+    id: 'valkyrie', name: 'VALQUÍRIA', title: 'Rei de Nova Asgard', team: 'Vingadores', partnerId: 'thor',
+    style: 'Espada & Lança', color: '#e2e8f0', hp: 265, speed: 258, dmg: 31, range: 96, cdAtk: 0.27, crit: 0.21,
+    atkType: 'clawMelee', atkName: 'Espada Dragonfang',
+    qName: 'Investida Pégaso', qDesc: 'Avança cortando tudo à frente em velocidade asgardiana.', qType: 'katanaDash', qCd: 3.4,
+    eName: 'Lança de Asgard', eDesc: 'Arremessa lança dourada bumerangue perfurante.', eType: 'ringBoomerang', eCd: 5.2,
+    rName: 'Carga das Valquírias', rDesc: 'Teleporta executando inimigos em sequência com cortes críticos!', rType: 'multiTeleport',
+    look: { skin: '#8d5524', hair: '#0f172a', primary: '#f8fafc', secondary: '#1e293b', trim: '#38bdf8', cape: '#1d4ed8', glow: '#38bdf8' }
+  },
   {
     id: 'thor', name: 'THOR', title: 'Portador do Stormbreaker', team: 'Vingadores', partnerId: 'loki',
     style: 'Trovão & Machado', color: '#38bdf8', hp: 265, speed: 234, dmg: 34, range: 108, cdAtk: 0.34, crit: 0.17,
@@ -261,39 +354,51 @@ const HEROES = [
   }
 ];
 
-// ==================== STORY MODE (4 CHAPTERS) ====================
+// ==================== STORY MODE: THE AVENGERS SAGA (6 CHAPTERS) ====================
 const STORY_CHAPTERS = [
   {
-    chapter: 1, arena: 'latveria', title: 'A QUEDA DE LATVÉRIA',
-    desc: 'As incursões começaram. Doombots invadem o perímetro da Cidadela enquanto uma unidade Sentinela Prime bloqueia o portal.',
+    chapter: 1, arena: 'nyc', title: 'A BATALHA DE NOVA YORK',
+    desc: 'A Torre dos Vingadores está sob ataque! Derrote as tropas invasoras e o colossal Sentinela Prime no coração de Manhattan.',
     boss: 'sentinel', bossTitle: 'SENTINELA PRIME', waves: 2
   },
   {
-    chapter: 2, arena: 'void', title: 'AS BRUXAS DO VAZIO: MALCORA',
-    desc: 'No coração do Vazio, a primeira das bruxas do caos, Malcora, ergue chamas abissais para selar os heróis.',
+    chapter: 2, arena: 'nyc', title: 'A ERA DE ULTRON',
+    desc: 'A inteligência artificial Ultron despertou com legiões de drones metálicos para extinguir os Vingadores!',
+    boss: 'ultron', bossTitle: 'ULTRON SUPREMO', waves: 2
+  },
+  {
+    chapter: 3, arena: 'wakanda', title: 'INVASÃO EM WAKANDA',
+    desc: 'Fendas dimensionais se abrem nas planícies de Vibranium. Malcora surge em chamas para romper as defesas de Wakanda.',
     boss: 'malcora', bossTitle: 'MALCORA, BRUXA DO FOGO', waves: 2
   },
   {
-    chapter: 3, arena: 'void', title: 'VESPERA E MORRIGA',
-    desc: 'Vespera do Eclipse e Morriga das Sombras unem forças para drenar a energia do Multiverso.',
+    chapter: 4, arena: 'void', title: 'AS SOMBRAS DO VAZIO',
+    desc: 'Vespera do Eclipse e Morriga das Sombras unem forças no fim dos tempos para drenar o Multiverso.',
     boss: 'vespera', bossTitle: 'VESPERA & MORRIGA', waves: 2
   },
   {
-    chapter: 4, arena: 'latveria', title: 'DOOMSDAY: O TRONO DE DESTINO',
-    desc: 'O confronto final. Victor Von Doom fundiu ciência, magia e o poder do Multiverso em 3 fases apocalípticas!',
+    chapter: 5, arena: 'titan', title: 'GUERRA INFINITA EM TITÃ',
+    desc: 'Nas ruínas de Titã, o Titã Louco Thanos ergue a Manopla do Infinito com o poder das Joias. Não o deixe estalar os dedos!',
+    boss: 'thanos', bossTitle: 'THANOS (MANOPLA DO INFINITO)', waves: 3
+  },
+  {
+    chapter: 6, arena: 'latveria', title: 'DOOMSDAY: O TRONO DE DESTINO',
+    desc: 'O confronto final da Saga. Victor Von Doom fundiu ciência, magia e o poder do Multiverso em 3 fases apocalípticas!',
     boss: 'doom', bossTitle: 'DOUTOR DESTINO (DEUS IMPERADOR)', waves: 3
   }
 ];
 
 // ==================== BOSS & ENEMY DEFINITIONS ====================
 const ENEMY_TYPES = {
-  doombot: { name: 'Doombot', hp: 75, speed: 120, dmg: 12, radius: 18, ranged: false, score: 60 },
-  doombot_gunner: { name: 'Doombot Sniper', hp: 62, speed: 105, dmg: 14, radius: 18, ranged: true, score: 85 },
-  void_stalker: { name: 'Fera do Vazio', hp: 95, speed: 155, dmg: 16, radius: 20, ranged: false, score: 95 },
+  doombot: { name: 'Doombot / Drone', hp: 75, speed: 120, dmg: 12, radius: 18, ranged: false, score: 60 },
+  doombot_gunner: { name: 'Atirador Chitauri', hp: 62, speed: 105, dmg: 14, radius: 18, ranged: true, score: 85 },
+  void_stalker: { name: 'Outrider do Vazio', hp: 95, speed: 155, dmg: 16, radius: 20, ranged: false, score: 95 },
   sentinel: { name: 'SENTINELA PRIME', hp: 950, speed: 105, dmg: 22, radius: 32, isBoss: true, ranged: true, score: 700 },
+  ultron: { name: 'ULTRON SUPREMO', hp: 1300, speed: 132, dmg: 24, radius: 28, isBoss: true, ranged: true, score: 1050 },
   malcora: { name: 'MALCORA', hp: 1150, speed: 125, dmg: 24, radius: 28, isBoss: true, ranged: true, score: 900 },
   vespera: { name: 'VESPERA', hp: 1250, speed: 130, dmg: 25, radius: 28, isBoss: true, ranged: true, score: 950 },
   morriga: { name: 'MORRIGA', hp: 1200, speed: 135, dmg: 24, radius: 28, isBoss: true, ranged: true, score: 950 },
+  thanos: { name: 'THANOS', hp: 2050, speed: 122, dmg: 28, radius: 34, isBoss: true, ranged: true, score: 1900 },
   doom: { name: 'DOUTOR DESTINO', hp: 2400, speed: 135, dmg: 30, radius: 32, isBoss: true, ranged: true, multiPhase: true, score: 2500 }
 };
 
@@ -347,6 +452,7 @@ const DIFFICULTIES = {
 // ==================== TEAM-UP SYNERGIES (WHEN AI ALLY IS ON) ====================
 const TEAM_SYNERGIES = {
   'Vingadores': { label: 'SINERGIA VINGADORES (+10% DANO)', dmgBonus: 0.10, critBonus: 0, spdBonus: 0, shieldBonus: 0, ultBonus: 0.10 },
+  'Guardiões': { label: 'SINERGIA GUARDIÕES (+12% CRÍT & VEL)', dmgBonus: 0, critBonus: 0.12, spdBonus: 0.12, shieldBonus: 0, ultBonus: 0 },
   'Quarteto Fantástico': { label: 'SINERGIA QUARTETO (+40 ESCUDO)', dmgBonus: 0.05, critBonus: 0, spdBonus: 0, shieldBonus: 40, ultBonus: 0 },
   'X-Men': { label: 'SINERGIA X-MEN (+10% CRÍTICO)', dmgBonus: 0, critBonus: 0.10, spdBonus: 0.05, shieldBonus: 0, ultBonus: 0 },
   'Thunderbolts': { label: 'SINERGIA THUNDERBOLTS (+10% VEL)', dmgBonus: 0.06, critBonus: 0, spdBonus: 0.10, shieldBonus: 0, ultBonus: 0 },
