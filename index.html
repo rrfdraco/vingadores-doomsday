@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body class="bg-[#05080f] text-slate-100 overflow-hidden select-none">
   <!-- CRT Scanline + Vignette Overlay -->
@@ -85,6 +86,9 @@
 
       <!-- Active Vampire-Survivors Style Marvel Powers Strip -->
       <div id="vsPowersStrip" class="hidden flex flex-wrap gap-1"></div>
+
+      <!-- Online Squad Members HUD (Up to 5 Players) -->
+      <div id="squadHudList" class="hidden pixel-box bg-slate-950/88 border border-cyan-500/70 p-2 space-y-1 text-xs"></div>
 
       <!-- Combo Counter & Rank -->
       <div id="comboBox" class="hidden pixel-box bg-slate-950/90 border-2 border-amber-400/80 px-2.5 py-1.5 flex items-center justify-between gap-2">
@@ -244,7 +248,7 @@
   <div id="startOverlay" class="fixed inset-0 z-50 flex flex-col p-3 sm:p-5 overflow-hidden">
     <div class="text-center mb-2 shrink-0">
       <div class="inline-block px-3 py-1 bg-emerald-950 border-2 border-emerald-500 font-pixel text-[7px] sm:text-[9px] text-emerald-300 mb-1.5">
-        BUILD v2.0 • ULTRA EDITION • XP &amp; LEVEL UP • TRILHA DINÂMICA • 4 CHEFES ÉPICOS
+        BUILD v2.1 • SQUAD ONLINE (ATÉ 5 JOGADORES) • XP &amp; LEVEL UP • TRILHA DINÂMICA
       </div>
       <h1 class="font-pixel text-base sm:text-3xl text-white tracking-wider title-glow">
         VINGADORES: <span class="text-emerald-400">DOOMSDAY</span>
@@ -270,6 +274,9 @@
         <option value="heroic">Dificuldade: Heróico (1.5x)</option>
         <option value="doomsday">Dificuldade: DOOMSDAY (2x)</option>
       </select>
+      <button id="btnOpenSquad" class="pixel-box px-3 py-1.5 border-2 border-cyan-400 bg-cyan-950/85 hover:bg-cyan-900 font-pixel text-[8px] sm:text-[9px] text-cyan-200">
+        SQUAD ONLINE (1/5)
+      </button>
       <button id="btnOpenAchievements" class="pixel-box px-3 py-1.5 border-2 border-sky-400 bg-sky-950/80 hover:bg-sky-900 font-pixel text-[8px] sm:text-[9px] text-sky-200">
         CONQUISTAS
       </button>
@@ -397,6 +404,64 @@
     </div>
   </div>
 
+  <!-- ==================== ONLINE SQUAD LOBBY MODAL (UP TO 5 PLAYERS) ==================== -->
+  <div id="squadModal" class="hidden fixed inset-0 z-50 bg-slate-950/92 flex items-center justify-center p-4">
+    <div class="pixel-box max-w-xl w-full bg-slate-950 border-2 border-cyan-400 p-5 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="font-pixel text-[8px] text-cyan-400 mb-1">MULTIPLAYER CO-OP P2P (WEBRTC)</div>
+          <h2 class="font-pixel text-sm sm:text-base text-white">SQUAD ONLINE (ATÉ 5 JOGADORES)</h2>
+        </div>
+        <button id="btnCloseSquad" class="pixel-box px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-500 font-pixel text-[8px] text-white">FECHAR</button>
+      </div>
+
+      <!-- Player Nickname -->
+      <div class="flex items-center gap-2">
+        <label class="text-xs font-bold text-slate-300 shrink-0">SEU NOME:</label>
+        <input id="squadNickInput" type="text" maxlength="14" value="Vingador" class="flex-1 px-2.5 py-1.5 bg-slate-900 border border-slate-600 focus:border-cyan-400 outline-none text-sm text-white font-bold" />
+      </div>
+
+      <!-- Create or Join Controls -->
+      <div id="squadConnectBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button id="btnCreateRoom" class="pixel-box py-2.5 bg-emerald-700 hover:bg-emerald-600 border-2 border-emerald-300 font-pixel text-[9px] text-white">
+          CRIAR SALA (HOST)
+        </button>
+        <div class="flex gap-1.5">
+          <input id="squadCodeInput" type="text" maxlength="12" placeholder="CÓDIGO (ex: DOOM-1234)" class="flex-1 px-2.5 py-1.5 bg-slate-900 border-2 border-slate-600 focus:border-cyan-400 outline-none text-xs text-white font-bold uppercase" />
+          <button id="btnJoinRoom" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 border-2 border-cyan-300 font-pixel text-[8px] text-slate-950">ENTRAR</button>
+        </div>
+      </div>
+
+      <!-- Active Room Code + Copy Buttons -->
+      <div id="squadRoomBar" class="hidden pixel-box bg-slate-900 border border-cyan-500/70 p-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="text-[11px] text-slate-400">CÓDIGO DA SALA:</div>
+          <div id="squadRoomCodeText" class="font-pixel text-xs text-cyan-300">DOOM-0000</div>
+        </div>
+        <div class="flex gap-1.5">
+          <button id="btnCopyCode" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-500 font-pixel text-[7px] text-white">COPIAR CÓDIGO</button>
+          <button id="btnCopyLink" class="px-2.5 py-1.5 bg-cyan-700 hover:bg-cyan-600 border border-cyan-300 font-pixel text-[7px] text-white">COPIAR LINK</button>
+          <button id="btnLeaveRoom" class="px-2.5 py-1.5 bg-red-900 hover:bg-red-800 border border-red-500 font-pixel text-[7px] text-red-200">SAIR</button>
+        </div>
+      </div>
+
+      <div id="squadStatusText" class="text-xs font-bold text-cyan-300 min-h-[18px]">Crie uma sala ou digite o código de um amigo para jogar em squad!</div>
+
+      <!-- 5-Slot Roster -->
+      <div class="bg-slate-900/90 border border-slate-700 p-2.5">
+        <div class="flex justify-between items-center mb-2">
+          <span class="font-pixel text-[8px] text-slate-300">MEMBROS DO SQUAD</span>
+          <span id="squadCountBadge" class="font-pixel text-[8px] text-cyan-300">1 / 5</span>
+        </div>
+        <div id="squadRosterList" class="space-y-1.5 text-xs"></div>
+      </div>
+
+      <div class="text-[11px] text-slate-400">
+        Dica: Feche esta janela para trocar seu herói antes da partida — sua escolha atualiza automaticamente no Squad! Se um amigo cair em combate, chegue perto dele para reviver.
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== ACHIEVEMENTS MODAL ==================== -->
   <div id="achModal" class="hidden fixed inset-0 z-50 bg-slate-950/92 flex items-center justify-center p-4">
     <div class="pixel-box max-w-2xl w-full max-h-[85vh] bg-slate-950 border-2 border-sky-400 p-5 flex flex-col overflow-hidden">
@@ -435,6 +500,7 @@
   <script src="js/audio.js"></script>
   <script src="js/data.js"></script>
   <script src="js/sprites.js"></script>
+  <script src="js/multiplayer.js"></script>
   <script src="js/engine.js"></script>
 </body>
 </html>

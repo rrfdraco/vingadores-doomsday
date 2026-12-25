@@ -71,6 +71,11 @@
   let unlockedAchievements = new Set(JSON.parse(localStorage.getItem('vd_achievements') || '[]'));
   let toastTimer = null;
 
+  // Online Squad (up to 5 players: Host + up to 4 remote peers)
+  const remotePlayers = new Map();
+  let netSyncTimer = 0;
+  let clientInputTimer = 0;
+
   let runMods = {
     dmgMult: 1, cdMult: 1, spdMult: 1, ultMult: 1, magnetMult: 1,
     lifesteal: 0, critBonus: 0, bonusHp: 0, bonusShield: 0,
@@ -528,7 +533,7 @@
   }
 
   function damagePlayer(amount) {
-    if (!player || player.invuln > 0 || player.hp <= 0 || devState.godMode) return;
+    if (!player || player.invuln > 0 || player.hp <= 0 || devState.godMode || player.downed) return;
     let dmg = Math.round(amount * (player.giantTimer > 0 ? 0.5 : 1));
     if (player.shield > 0) {
       const absorbed = Math.min(player.shield, dmg);
@@ -544,7 +549,38 @@
     } else {
       spawnText(player.x, player.y - 26, 'BLOQ', '#38bdf8', 8);
     }
-    if (player.hp <= 0) endGame(false);
+    if (player.hp <= 0) {
+      if (SquadNet.isHost() && remotePlayers.size > 0) {
+        player.downed = true;
+        player.reviveProg = 0;
+        spawnText(player.x, player.y - 36, 'CAÍDO!', '#ef4444', 11);
+        checkSquadWipe();
+      } else if (!SquadNet.isClient()) {
+        endGame(false);
+      }
+    }
+  }
+
+  function damageRemotePlayer(rp, amount) {
+    if (!rp || rp.downed || rp.hp <= 0) return;
+    rp.hp = Math.max(0, rp.hp - Math.round(amount));
+    rp.hitFlash = 0.16;
+    if (rp.hp <= 0) {
+      rp.downed = true;
+      rp.reviveProg = 0;
+      spawnText(rp.x, rp.y - 36, `${rp.name} CAÍDO!`, '#ef4444', 9);
+      checkSquadWipe();
+    }
+  }
+
+  function checkSquadWipe() {
+    if (!SquadNet.isHost()) return;
+    const hostAlive = player && !player.downed && player.hp > 0;
+    let anyRemoteAlive = false;
+    remotePlayers.forEach(rp => { if (!rp.downed && rp.hp > 0) anyRemoteAlive = true; });
+    if (!hostAlive && !anyRemoteAlive) {
+      endGame(false);
+    }
   }
 
   // ==================== UNIQUE BASIC ATTACKS ====================
@@ -1335,7 +1371,8 @@
   function spawnEnemy(type, x, y, scaleMult = 1) {
     const def = ENEMY_TYPES[type] || ENEMY_TYPES.doombot;
     const diffCfg = DIFFICULTIES[selectedDifficulty] || DIFFICULTIES.normal;
-    const hp = Math.round(def.hp * scaleMult * diffCfg.hpMult);
+    const squadScale = SquadNet.isHost() ? (1 + remotePlayers.size * 0.45) : 1;
+    const hp = Math.round(def.hp * scaleMult * diffCfg.hpMult * squadScale);
     enemies.push({
       type, name: def.name, x, y, hp, maxHp: hp, speed: Math.round(def.speed * diffCfg.spdMult),
       dmg: Math.round(def.dmg * (0.85 + scaleMult * 0.15) * diffCfg.dmgMult),
@@ -1531,12 +1568,15 @@
       }
     }
 
+    // Movement (disabled if downed in Squad Co-op)
     let mx = 0, my = 0;
-    if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
-    if (keys['KeyS'] || keys['ArrowDown']) my += 1;
-    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
-    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
-    if (Math.hypot(touchMove.x, touchMove.y) > 0.1) { mx = touchMove.x; my = touchMove.y; }
+    if (!player.downed) {
+      if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+      if (Math.hypot(touchMove.x, touchMove.y) > 0.1) { mx = touchMove.x; my = touchMove.y; }
+    }
 
     const spdMult = runMods.spdMult
       * devState.spdMult
@@ -1588,7 +1628,80 @@
       player.facingLeft = best.x < player.x;
     }
 
-    if (mouse.down || touchAtkHeld) fireBasicAttack();
+    if ((mouse.down || touchAtkHeld) && !player.downed) {
+      if (!SquadNet.isClient()) fireBasicAttack();
+    }
+
+    // ==================== CLIENT ONLINE MODE (SEND INPUTS, SKIP HOST SIMULATION) ====================
+    if (SquadNet.isClient()) {
+      clientInputTimer -= dt;
+      if (clientInputTimer <= 0) {
+        clientInputTimer = 0.033; // ~30Hz
+        SquadNet.clientSendInput({
+          x: Math.round(player.x),
+          y: Math.round(player.y),
+          angle: Number(player.angle.toFixed(2)),
+          facingLeft: player.facingLeft,
+          moving: player.moving,
+          atk: !!(mouse.down || touchAtkHeld) && !player.downed
+        });
+      }
+      // Smooth local VFX & camera for client
+      for (let i = particles.length - 1; i >= 0; i--) { const pt = particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; if (pt.life <= 0) particles.splice(i, 1); }
+      for (let i = floatingTexts.length - 1; i >= 0; i--) { const ft = floatingTexts[i]; ft.y += ft.vy * dt; ft.life -= dt; if (ft.life <= 0) floatingTexts.splice(i, 1); }
+      for (let i = slashes.length - 1; i >= 0; i--) { slashes[i].life -= dt; if (slashes[i].life <= 0) slashes.splice(i, 1); }
+      embers.forEach(em => { em.x += em.vx * dt; em.y += em.vy * dt; if (em.y < 0) { em.y = ARENA_H; em.x = Math.random() * ARENA_W; } });
+      fogWisps.forEach(fw => { fw.x += fw.vx * dt; fw.y += fw.vy * dt; if (fw.x > ARENA_W + fw.r) fw.x = -fw.r; });
+      waveBanner = Math.max(0, waveBanner - dt);
+      camera.x += (player.x - camera.x) * Math.min(1, dt * 8);
+      camera.y += (player.y - camera.y) * Math.min(1, dt * 8);
+      camera.x = Math.max(canvas.width / 2, Math.min(ARENA_W - canvas.width / 2, camera.x));
+      camera.y = Math.max(canvas.height / 2, Math.min(ARENA_H - canvas.height / 2, camera.y));
+      updateHUD();
+      updateSquadHUD();
+      return;
+    }
+
+    // ==================== HOST SQUAD CO-OP LOGIC (REMOTE ATTACKS & REVIVE) ====================
+    if (SquadNet.isHost() && remotePlayers.size > 0) {
+      remotePlayers.forEach(rp => {
+        rp.hitFlash = Math.max(0, (rp.hitFlash || 0) - dt);
+        rp.cdAtk = Math.max(0, (rp.cdAtk || 0) - dt);
+        if (rp.moving && !rp.downed) rp.walkT = (rp.walkT || 0) + dt * 10;
+
+        // Remote player basic attack simulation on Host
+        if (rp.atkHeld && !rp.downed && rp.cdAtk <= 0) {
+          const rDef = rp.def;
+          rp.cdAtk = Math.max(0.22, rDef.cdAtk);
+          const a = rp.angle || 0;
+          projectiles.push({
+            from: 'player',
+            x: rp.x + Math.cos(a) * 20, y: rp.y + Math.sin(a) * 20,
+            vx: Math.cos(a) * 700, vy: Math.sin(a) * 700,
+            r: 8, dmg: rDef.dmg, color: rDef.color, pierce: 1, hitSet: new Set(), life: 0.65
+          });
+        }
+
+        // Revive check: Host revives downed remote player
+        if (rp.downed && !player.downed && Math.hypot(player.x - rp.x, player.y - rp.y) < 75) {
+          rp.reviveProg = (rp.reviveProg || 0) + dt;
+          if (rp.reviveProg >= 2.0) {
+            rp.downed = false; rp.hp = Math.round(rp.maxHp * 0.65); rp.reviveProg = 0;
+            spawnText(rp.x, rp.y - 34, `${rp.name} REVIVIDO!`, '#4ade80', 10);
+            AudioFX.levelUp();
+          }
+        }
+        // Revive check: Remote player revives downed Host
+        if (player.downed && !rp.downed && Math.hypot(player.x - rp.x, player.y - rp.y) < 75) {
+          player.reviveProg = (player.reviveProg || 0) + dt;
+          if (player.reviveProg >= 2.0) {
+            player.downed = false; player.hp = Math.round(player.maxHp * 0.65); player.reviveProg = 0;
+            spawnText(player.x, player.y - 34, 'REVIVIDO!', '#4ade80', 11);
+            AudioFX.levelUp();
+          }
+        }
+      });
+    }
 
     if (player.ult >= 100 && Math.random() < 0.28) {
       particles.push({
@@ -1969,6 +2082,17 @@
         if (Math.hypot(player.x - p.x, player.y - p.y) <= 22 + p.r) {
           damagePlayer(p.dmg);
           projectiles.splice(i, 1);
+          continue;
+        }
+        if (SquadNet.isHost() && remotePlayers.size > 0) {
+          let hitRp = false;
+          remotePlayers.forEach(rp => {
+            if (!hitRp && !rp.downed && Math.hypot(rp.x - p.x, rp.y - p.y) <= 22 + p.r) {
+              damageRemotePlayer(rp, p.dmg);
+              hitRp = true;
+            }
+          });
+          if (hitRp) { projectiles.splice(i, 1); continue; }
         }
       }
     }
@@ -2055,6 +2179,9 @@
     camera.shake = Math.max(0, camera.shake - dt * 28);
 
     if (enemies.length === 0 && !pendingTransition) {
+      // Auto-revive fallen squadmates on wave clear!
+      if (player.downed) { player.downed = false; player.hp = Math.round(player.maxHp * 0.6); }
+      remotePlayers.forEach(rp => { if (rp.downed) { rp.downed = false; rp.hp = Math.round(rp.maxHp * 0.6); } });
       pendingTransition = true;
       if (selectedMode === 'story') {
         const ch = STORY_CHAPTERS[chapterIdx];
@@ -2076,7 +2203,52 @@
         }
       }
     }
+    // Host Broadcasts Authoritative World State to Squad (~25Hz)
+    if (SquadNet.isHost() && remotePlayers.size > 0) {
+      netSyncTimer -= dt;
+      if (netSyncTimer <= 0) {
+        netSyncTimer = 0.04;
+        const playersPack = [
+          { id: SquadNet.getMyId(), name: document.getElementById('squadNickInput')?.value || 'Host', heroId: player.def.id, x: Math.round(player.x), y: Math.round(player.y), hp: Math.ceil(player.hp), maxHp: player.maxHp, shield: Math.ceil(player.shield), facingLeft: player.facingLeft, moving: player.moving, downed: !!player.downed }
+        ];
+        remotePlayers.forEach((rp, pid) => {
+          playersPack.push({ id: pid, name: rp.name, heroId: rp.def.id, x: Math.round(rp.x), y: Math.round(rp.y), hp: Math.ceil(rp.hp), maxHp: rp.maxHp, shield: 0, facingLeft: rp.facingLeft, moving: rp.moving, downed: !!rp.downed });
+        });
+        SquadNet.hostSendState({
+          arena: selectedArena,
+          score, kills, chapterIdx, endlessWave,
+          waveBannerText, waveBanner: Number(waveBanner.toFixed(2)),
+          players: playersPack,
+          enemies: enemies.slice(0, 60).map(e => ({ type: e.type, name: e.name, x: Math.round(e.x), y: Math.round(e.y), hp: Math.ceil(e.hp), maxHp: e.maxHp, isBoss: e.isBoss, phase: e.phase, radius: e.radius, facingLeft: e.facingLeft, hitFlash: e.hitFlash > 0 })),
+          projectiles: projectiles.slice(0, 80).map(p => ({ x: Math.round(p.x), y: Math.round(p.y), vx: Math.round(p.vx), vy: Math.round(p.vy), r: p.r, color: p.color, kind: p.kind, shape: p.shape }))
+        });
+      }
+    }
+
     updateHUD();
+    updateSquadHUD();
+  }
+
+  function updateSquadHUD() {
+    const el = document.getElementById('squadHudList');
+    if (!el) return;
+    if (!SquadNet.isOnline() || remotePlayers.size === 0) {
+      el.classList.add('hidden');
+      return;
+    }
+    el.classList.remove('hidden');
+    let html = `<div class="font-pixel text-[7px] text-cyan-300 mb-1">SQUAD ONLINE (${remotePlayers.size + 1}/5)</div>`;
+    remotePlayers.forEach(rp => {
+      const pct = Math.max(0, Math.min(100, (rp.hp / rp.maxHp) * 100));
+      html += `
+        <div class="flex items-center justify-between gap-2">
+          <span class="truncate font-bold ${rp.downed ? 'text-red-400' : 'text-cyan-100'}">${rp.name} <span class="text-slate-400 text-[10px]">(${rp.def.name})</span></span>
+          <span class="font-pixel text-[7px] ${rp.downed ? 'text-red-400' : 'text-emerald-300'}">${rp.downed ? 'CAÍDO' : Math.ceil(rp.hp)}</span>
+        </div>
+        <div class="h-1.5 bg-slate-800 overflow-hidden"><div class="h-full ${rp.downed ? 'bg-red-500' : 'bg-cyan-400'}" style="width:${pct}%"></div></div>
+      `;
+    });
+    el.innerHTML = html;
   }
 
   // ==================== HUD UPDATE ====================
@@ -2273,6 +2445,7 @@
     // Y-Sorted Entities
     const renderList = [];
     renderList.push({ kind: 'player', y: player.y, data: player });
+    remotePlayers.forEach(rp => renderList.push({ kind: 'remote', y: rp.y, data: rp }));
     if (ally && ally.hp > 0) renderList.push({ kind: 'ally', y: ally.y, data: ally });
     enemies.forEach(e => renderList.push({ kind: 'enemy', y: e.y, data: e }));
     renderList.sort((a, b) => a.y - b.y);
@@ -2304,6 +2477,22 @@
           ctx.fillStyle = '#0f172a'; ctx.fillRect(e.x - 18, e.y - 34, 36, 5);
           ctx.fillStyle = '#ef4444'; ctx.fillRect(e.x - 17, e.y - 33, 34 * (e.hp / e.maxHp), 3);
         }
+      } else if (item.kind === 'remote') {
+        const rp = item.data;
+        ctx.save();
+        if (rp.downed) ctx.globalAlpha = 0.45;
+        ctx.strokeStyle = rp.downed ? '#4ade80' : '#22d3ee';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(Math.round(rp.x), Math.round(rp.y + 14), 28, 14, 0, 0, Math.PI * 2); ctx.stroke();
+        drawPixelSprite(ctx, SPRITES[rp.def.id], rp.x, rp.y, 2.1, rp.facingLeft, rp.moving ? Math.floor(rp.walkT || animClock * 8) % 2 : 0, rp.hitFlash > 0);
+        // Squadmate Name & HP Bar
+        ctx.globalAlpha = 1;
+        ctx.font = '8px "Press Start 2P", monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#000000'; ctx.fillText(rp.name, Math.round(rp.x) + 1, Math.round(rp.y - 39));
+        ctx.fillStyle = rp.downed ? '#f87171' : '#67e8f9'; ctx.fillText(rp.downed ? `${rp.name} (CAÍDO)` : rp.name, Math.round(rp.x), Math.round(rp.y - 40));
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(rp.x - 20, rp.y - 34, 40, 5);
+        ctx.fillStyle = rp.downed ? '#ef4444' : '#22d3ee'; ctx.fillRect(rp.x - 19, rp.y - 33, 38 * Math.max(0, rp.hp / rp.maxHp), 3);
+        ctx.restore();
       } else if (item.kind === 'ally') {
         const al = item.data;
         ctx.save();
@@ -2690,6 +2879,7 @@
       miniCtx.fillRect(Math.round(e.x * sx - sz / 2), Math.round(e.y * sy - sz / 2), sz, sz);
     });
     if (ally && ally.hp > 0) { miniCtx.fillStyle = '#e879f9'; miniCtx.fillRect(Math.round(ally.x * sx - 2), Math.round(ally.y * sy - 2), 4, 4); }
+    remotePlayers.forEach(rp => { miniCtx.fillStyle = '#22d3ee'; miniCtx.fillRect(Math.round(rp.x * sx - 2), Math.round(rp.y * sy - 2), 5, 5); });
     if (player) { miniCtx.fillStyle = '#ffffff'; miniCtx.fillRect(Math.round(player.x * sx - 2), Math.round(player.y * sy - 2), 4, 4); }
   }
 
@@ -2734,6 +2924,26 @@
     if (runMods.vsPowers.bible > 0) syncPermanentBibleOrbitals();
     updateVsPowersHUD();
     AudioFX.startMusic(false);
+
+    // Spawn Online Squad Members (Host)
+    remotePlayers.clear();
+    if (SquadNet.isHost()) {
+      let slot = 0;
+      SquadNet.getRoster().forEach(m => {
+        if (m.id === SquadNet.getMyId()) return;
+        slot++;
+        const rDef = HEROES.find(h => h.id === m.heroId) || HEROES[1];
+        remotePlayers.set(m.id, {
+          id: m.id, name: m.name, def: rDef,
+          x: ARENA_W / 2 + (slot % 2 === 0 ? -90 : 90) * Math.ceil(slot / 2),
+          y: ARENA_H / 2 + 160,
+          hp: rDef.hp, maxHp: rDef.hp, angle: -Math.PI / 2,
+          facingLeft: false, moving: false, walkT: 0, cdAtk: 0, atkHeld: false, downed: false, reviveProg: 0, hitFlash: 0
+        });
+      });
+      const startArena = selectedMode === 'story' ? STORY_CHAPTERS[0].arena : document.getElementById('arenaSelect').value;
+      SquadNet.hostStartMatch({ mode: selectedMode, arena: startArena, difficulty: selectedDifficulty });
+    }
 
     document.getElementById('hudHeroName').textContent = def.name;
     document.getElementById('hudHeroRole').textContent = `${def.title} • ${def.team}`;
@@ -2818,7 +3028,13 @@
       lbl.className = 'font-pixel text-[7px] text-white truncate w-full';
       lbl.textContent = h.name;
       card.appendChild(c); card.appendChild(lbl);
-      card.onclick = () => { selectedHeroId = h.id; AudioFX.pickup(); updateHeroPreview(); renderHeroGrid(document.getElementById('teamFilter').value); };
+      card.onclick = () => {
+        selectedHeroId = h.id;
+        AudioFX.pickup();
+        updateHeroPreview();
+        renderHeroGrid(document.getElementById('teamFilter').value);
+        if (SquadNet.isOnline()) SquadNet.updateMyHero(selectedHeroId, document.getElementById('squadNickInput')?.value);
+      };
       grid.appendChild(card);
     });
   }
@@ -2856,10 +3072,10 @@
     }
     if (e.code === 'Escape') togglePause();
     if (isPaused) return;
-    if (e.code === 'KeyQ') triggerSkillQ();
-    if (e.code === 'KeyE') triggerSkillE();
-    if (e.code === 'Space') { e.preventDefault(); triggerDash(); }
-    if (e.code === 'KeyR') triggerUltimate();
+    if (e.code === 'KeyQ') { if (SquadNet.isClient()) SquadNet.clientSendAction('q', player.angle); else triggerSkillQ(); }
+    if (e.code === 'KeyE') { if (SquadNet.isClient()) SquadNet.clientSendAction('e', player.angle); else triggerSkillE(); }
+    if (e.code === 'Space') { e.preventDefault(); triggerDash(); if (SquadNet.isClient()) SquadNet.clientSendAction('dash', player.angle); }
+    if (e.code === 'KeyR') { if (SquadNet.isClient()) SquadNet.clientSendAction('r', player.angle); else triggerUltimate(); }
   });
   window.addEventListener('keyup', e => { keys[e.code] = false; });
   canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
@@ -3204,6 +3420,172 @@
 
   ensureDoomHeroIfUnlocked();
   initSprites();
+
+  // ==================== ONLINE SQUAD LOBBY BINDINGS ====================
+  function renderSquadRosterUI(roster) {
+    const list = document.getElementById('squadRosterList');
+    const countBadge = document.getElementById('squadCountBadge');
+    const openBtn = document.getElementById('btnOpenSquad');
+    const startBtn = document.getElementById('btnStartGame');
+    const count = roster.length || 1;
+    if (countBadge) countBadge.textContent = `${count} / 5`;
+    if (openBtn) openBtn.textContent = SquadNet.isOnline() ? `SQUAD ONLINE (${count}/5)` : 'SQUAD ONLINE (1/5)';
+
+    if (SquadNet.isClient()) {
+      startBtn.textContent = 'AGUARDANDO HOST INICIAR...';
+      startBtn.disabled = true;
+      startBtn.classList.add('opacity-60');
+    } else {
+      startBtn.textContent = SquadNet.isHost() && count > 1 ? `INICIAR SQUAD (${count} JOGADORES)` : 'INICIAR BATALHA';
+      startBtn.disabled = false;
+      startBtn.classList.remove('opacity-60');
+    }
+
+    if (!list) return;
+    if (!SquadNet.isOnline()) {
+      const h = HEROES.find(x => x.id === selectedHeroId) || HEROES[0];
+      list.innerHTML = `<div class="flex justify-between p-1.5 bg-slate-950 border border-slate-700"><span class="text-white font-bold">1. ${document.getElementById('squadNickInput')?.value || 'Vingador'} (Você)</span><span class="text-emerald-300 font-bold">${h.name}</span></div>`;
+      return;
+    }
+    list.innerHTML = roster.map((m, idx) => {
+      const h = HEROES.find(x => x.id === m.heroId) || HEROES[0];
+      const isMe = m.id === SquadNet.getMyId();
+      return `<div class="flex justify-between items-center p-1.5 bg-slate-950 border ${isMe ? 'border-cyan-400' : 'border-slate-700'}"><span class="text-white font-bold">${idx + 1}. ${m.name} ${m.isHost ? '<span class="text-amber-300 text-[10px]">[HOST]</span>' : ''} ${isMe ? '<span class="text-cyan-300 text-[10px]">(Você)</span>' : ''}</span><span class="text-emerald-300 font-bold">${h.name}</span></div>`;
+    }).join('');
+  }
+
+  SquadNet.init({
+    onStatus: msg => {
+      const el = document.getElementById('squadStatusText');
+      if (el) el.textContent = msg;
+      const inRoom = SquadNet.isOnline();
+      document.getElementById('squadRoomBar').classList.toggle('hidden', !inRoom);
+      document.getElementById('squadConnectBox').classList.toggle('hidden', inRoom);
+      if (inRoom) document.getElementById('squadRoomCodeText').textContent = SquadNet.getRoomCode();
+    },
+    onRoster: roster => {
+      renderSquadRosterUI(roster);
+    },
+    onStartGame: data => {
+      // Client starts match synchronized with Host!
+      document.getElementById('squadModal').classList.add('hidden');
+      selectedMode = data.mode || 'endless';
+      selectedDifficulty = data.difficulty || 'normal';
+      const def = HEROES.find(h => h.id === selectedHeroId) || HEROES[0];
+      buildArena(data.arena || 'latveria');
+      player = {
+        def, x: ARENA_W / 2, y: ARENA_H / 2 + 160,
+        hp: def.hp, maxHp: def.hp, shield: 0, ult: 0, level: 1, xp: 0, xpNext: 100,
+        angle: -Math.PI / 2, facingLeft: false, moving: false, walkT: 0,
+        cdAtk: 0, cdQ: 0, cdE: 0, cdDash: 0, invuln: 0.5, hitFlash: 0, buffTimer: 0, downed: false
+      };
+      document.getElementById('hudHeroName').textContent = def.name;
+      document.getElementById('hudHeroRole').textContent = `${def.title} • SQUAD`;
+      document.getElementById('skillNameAtk').textContent = def.atkName;
+      document.getElementById('skillNameQ').textContent = def.qName;
+      document.getElementById('skillNameE').textContent = def.eName;
+      document.getElementById('skillNameR').textContent = def.rName;
+      const pCanvas = document.getElementById('hudPortrait');
+      const pCtx = pCanvas.getContext('2d');
+      pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+      drawPixelSprite(pCtx, SPRITES[def.id], 22, 24, 1.35, false, 0, false);
+      document.getElementById('startOverlay').classList.add('hidden');
+      document.getElementById('endModal').classList.add('hidden');
+      document.getElementById('hudOverlay').classList.remove('hidden');
+      isRunning = true; isPaused = false;
+      AudioFX.startMusic(false);
+    },
+    onClientInput: (peerId, data) => {
+      const rp = remotePlayers.get(peerId);
+      if (!rp || rp.downed) return;
+      rp.x = Math.max(40, Math.min(ARENA_W - 40, data.x));
+      rp.y = Math.max(40, Math.min(ARENA_H - 40, data.y));
+      rp.angle = data.angle;
+      rp.facingLeft = !!data.facingLeft;
+      rp.moving = !!data.moving;
+      rp.atkHeld = !!data.atk;
+    },
+    onClientAction: (peerId, data) => {
+      const rp = remotePlayers.get(peerId);
+      if (!rp || rp.downed) return;
+      const a = data.angle || 0;
+      if (data.action === 'q') {
+        for (let i = -1; i <= 1; i++) {
+          projectiles.push({ from: 'player', x: rp.x, y: rp.y, vx: Math.cos(a + i * 0.2) * 720, vy: Math.sin(a + i * 0.2) * 720, r: 10, dmg: rp.def.dmg * 1.6, color: rp.def.color, pierce: 2, hitSet: new Set(), life: 0.75 });
+        }
+      } else if (data.action === 'e') {
+        spawnExplosion(rp.x, rp.y, 145, rp.def.dmg * 2.0, rp.def.color);
+      } else if (data.action === 'r') {
+        spawnExplosion(rp.x, rp.y, 260, rp.def.dmg * 3.5, '#facc15');
+        showWaveBanner(`${rp.name} USOU ULTIMATE!`, 1.6);
+      }
+    },
+    onWorldState: data => {
+      if (!isRunning) return;
+      if (data.arena && data.arena !== selectedArena) buildArena(data.arena);
+      score = data.score || 0;
+      kills = data.kills || 0;
+      chapterIdx = data.chapterIdx || 0;
+      endlessWave = data.endlessWave || 1;
+      if (data.waveBanner > 0.2 && data.waveBannerText) { waveBannerText = data.waveBannerText; waveBanner = data.waveBanner; }
+
+      // Sync enemies & projectiles from Host
+      enemies = (data.enemies || []).map(e => Object.assign({ walkT: animClock * 8, hitFlash: e.hitFlash ? 0.1 : 0 }, e));
+      projectiles = (data.projectiles || []).map(p => Object.assign({ from: 'player', life: 0.5 }, p));
+
+      // Sync Squadmates & own authoritative HP
+      remotePlayers.clear();
+      (data.players || []).forEach(pl => {
+        if (pl.id === SquadNet.getMyId()) {
+          if (player) { player.hp = pl.hp; player.maxHp = pl.maxHp; player.downed = !!pl.downed; }
+        } else {
+          const rDef = HEROES.find(h => h.id === pl.heroId) || HEROES[0];
+          remotePlayers.set(pl.id, Object.assign({ def: rDef, walkT: animClock * 8 }, pl));
+        }
+      });
+    },
+    onDisconnect: () => {
+      remotePlayers.clear();
+      if (isRunning && SquadNet.isClient()) endGame(false);
+    }
+  });
+
+  document.getElementById('btnOpenSquad').onclick = () => {
+    renderSquadRosterUI(SquadNet.getRoster());
+    document.getElementById('squadModal').classList.remove('hidden');
+  };
+  document.getElementById('btnCloseSquad').onclick = () => {
+    document.getElementById('squadModal').classList.add('hidden');
+  };
+  document.getElementById('btnCreateRoom').onclick = () => {
+    SquadNet.createRoom(document.getElementById('squadNickInput').value, selectedHeroId);
+  };
+  document.getElementById('btnJoinRoom').onclick = () => {
+    SquadNet.joinRoom(document.getElementById('squadCodeInput').value, document.getElementById('squadNickInput').value, selectedHeroId);
+  };
+  document.getElementById('btnLeaveRoom').onclick = () => {
+    SquadNet.leave();
+    remotePlayers.clear();
+    renderSquadRosterUI([]);
+  };
+  document.getElementById('btnCopyCode').onclick = () => {
+    navigator.clipboard?.writeText(SquadNet.getRoomCode());
+    document.getElementById('squadStatusText').textContent = `Código ${SquadNet.getRoomCode()} copiado!`;
+  };
+  document.getElementById('btnCopyLink').onclick = () => {
+    const url = `${window.location.origin}${window.location.pathname}?sala=${SquadNet.getRoomCode()}`;
+    navigator.clipboard?.writeText(url);
+    document.getElementById('squadStatusText').textContent = 'Link de convite do Squad copiado!';
+  };
+
+  // Auto-open Squad modal if opened via ?sala=DOOM-XXXX invite link
+  const urlSala = new URLSearchParams(window.location.search).get('sala');
+  if (urlSala) {
+    document.getElementById('squadCodeInput').value = urlSala.toUpperCase();
+    document.getElementById('squadModal').classList.remove('hidden');
+    document.getElementById('squadStatusText').textContent = `Convite recebido para a sala ${urlSala.toUpperCase()}! Clique em ENTRAR.`;
+  }
+
   const hbInit = document.getElementById('highScoreBadge');
   if (hbInit) hbInit.textContent = `RECORDE: ${highScore}`;
   renderHeroGrid();
