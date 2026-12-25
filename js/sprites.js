@@ -585,6 +585,18 @@ function initSprites() {
     skin: '#4c1d95', hair: '#2e1065', primary: '#581c87', secondary: '#1e1b4b', trim: '#c084fc', glow: '#e879f9'
   });
 
+  SPRITES.chitauri_bomber = createSpriteFrames('chitauri_bomber', {
+    skin: '#ca8a04', hair: '#f97316', primary: '#7c2d12', secondary: '#431407', trim: '#fde047', glow: '#f97316'
+  });
+
+  SPRITES.ultron_heavy = createSpriteFrames('ultron_heavy', {
+    skin: '#94a3b8', hair: '#475569', primary: '#334155', secondary: '#0f172a', trim: '#ef4444', glow: '#ef4444'
+  }, { big: true });
+
+  SPRITES.void_mage = createSpriteFrames('void_mage', {
+    skin: '#d8b4fe', hair: '#3b0764', primary: '#4c1d95', secondary: '#1e1b4b', trim: '#f472b6', cape: '#6b21a8', glow: '#f472b6'
+  }, { hood: true });
+
   SPRITES.sentinel = createSpriteFrames('sentinel', {
     skin: '#a855f7', hair: '#7e22ce', primary: '#4c1d95', secondary: '#1e1b4b', trim: '#ec4899', glow: '#facc15'
   }, { big: true });

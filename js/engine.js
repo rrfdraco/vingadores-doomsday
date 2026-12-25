@@ -40,6 +40,7 @@
   let afterimages = [];
   let floatingTexts = [];
   let pickups = [];
+  let crates = [];
   let skyStrikes = [];
   let decals = [];
   let lightFlashes = [];
@@ -518,8 +519,9 @@
     const giantMult = player && player.giantTimer > 0 ? 1.75 : 1;
     const berserkMult = player && player.berserkTimer > 0 ? 1.35 : 1;
     const critChance = (player ? player.def.crit : 0.15) + runMods.critBonus + (player && (player.buffTimer > 0 || player.berserkTimer > 0) ? 0.2 : 0);
+    const overdriveMult = player && player.overdriveTimer > 0 ? 2.0 : 1;
     const isCrit = Math.random() < critChance;
-    const val = Math.round(rawDmg * runMods.dmgMult * devState.dmgMult * giantMult * berserkMult * (isCrit ? 1.85 : 1));
+    const val = Math.round(rawDmg * runMods.dmgMult * devState.dmgMult * giantMult * berserkMult * overdriveMult * (isCrit ? 1.85 : 1));
 
     e.hp -= val;
     e.hitFlash = 0.12;
@@ -1617,7 +1619,8 @@
     enemies.push({
       type, name: def.name, x, y, hp, maxHp: hp, speed: Math.round(def.speed * diffCfg.spdMult),
       dmg: Math.round(def.dmg * (0.85 + scaleMult * 0.15) * diffCfg.dmgMult),
-      radius: def.radius, isBoss: !!def.isBoss, ranged: !!def.ranged, score: def.score,
+      radius: def.radius, isBoss: !!def.isBoss, ranged: !!def.ranged,
+      bomber: !!def.bomber, twin: !!def.twin, caster: !!def.caster, score: def.score,
       phase: 1, atkCd: 1.0 + Math.random(), specialCd: 3.0, slowTimer: 0,
       walkT: Math.random() * 10, facingLeft: false, hitFlash: 0
     });
@@ -1626,13 +1629,22 @@
   function spawnWave() {
     const scaleMult = selectedMode === 'story' ? (1 + chapterIdx * 0.14) : (1 + (endlessWave - 1) * 0.15);
     const count = selectedMode === 'story' ? (5 + chapterIdx * 2 + waveInChapter * 2) : (6 + endlessWave * 2);
-    const pool = ['doombot', 'doombot_gunner', 'void_stalker'];
+    const pool = ['doombot', 'doombot_gunner', 'void_stalker', 'chitauri_bomber', 'ultron_heavy', 'void_mage'];
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
       const dist = 420 + Math.random() * 340;
       const sx = Math.max(80, Math.min(ARENA_W - 80, player.x + Math.cos(ang) * dist));
       const sy = Math.max(80, Math.min(ARENA_H - 80, player.y + Math.sin(ang) * dist));
       spawnEnemy(pool[Math.floor(Math.random() * pool.length)], sx, sy, scaleMult);
+    }
+
+    // Spawn 1 Stark Supply Crate per wave!
+    if (crates.length < 2) {
+      crates.push({
+        x: 260 + Math.random() * (ARENA_W - 520),
+        y: 240 + Math.random() * (ARENA_H - 480),
+        life: 35
+      });
     }
 
     if (selectedMode === 'story') {
@@ -1690,7 +1702,7 @@
     enemies = []; projectiles = []; elasticArms = []; orbitals = []; clones = []; mines = []; waves = [];
     zones = []; beams = []; lightningArcs = []; telegraphs = [];
     particles = []; slashes = []; afterimages = []; floatingTexts = [];
-    pickups = []; skyStrikes = []; decals = []; lightFlashes = []; ultFlash = 0;
+    pickups = []; crates = []; skyStrikes = []; decals = []; lightFlashes = []; ultFlash = 0;
 
     buildArena(ch.arena);
     player.x = ARENA_W / 2;
@@ -1766,6 +1778,13 @@
     player.solarStarTimer = Math.max(0, (player.solarStarTimer || 0) - dt);
     player.elasticSpinTimer = Math.max(0, (player.elasticSpinTimer || 0) - dt);
     player.winterTimer = Math.max(0, (player.winterTimer || 0) - dt);
+    player.overdriveTimer = Math.max(0, (player.overdriveTimer || 0) - dt);
+    player.frenzyTimer = Math.max(0, (player.frenzyTimer || 0) - dt);
+    if (player.frenzyTimer > 0) {
+      player.cdQ = Math.max(0, player.cdQ - dt * 0.8);
+      player.cdE = Math.max(0, player.cdE - dt * 0.8);
+      player.cdDash = Math.max(0, player.cdDash - dt * 0.8);
+    }
 
     // Channeled Ultimates Tick (Mega Beam, Solar Star, Elastic Spin)
     channelTick -= dt;
@@ -1831,6 +1850,7 @@
       * devState.spdMult
       * ((activeSpells.jupiter || activeSpells.mars) ? 1.25 : 1)
       * (player.buffTimer > 0 ? 1.24 : 1)
+      * (player.frenzyTimer > 0 ? 1.25 : 1)
       * (player.berserkTimer > 0 ? 1.32 : 1)
       * (player.stealthTimer > 0 ? 1.28 : 1)
       * (player.flameTrailTimer > 0 ? 1.38 : 1);
@@ -2145,10 +2165,22 @@
         resolveCollisions(e);
       }
 
-      if (e.ranged && dist < 480 && e.atkCd <= 0 && e.slowTimer <= 0.1) {
+      if (e.bomber && dist <= e.radius + 36) {
+        // Chitauri Bomber kamikaze blast!
+        slashes.push({ x: e.x, y: e.y, r: 90, ring: true, color: '#f97316', life: 0.25, maxLife: 0.25 });
+        spawnPixels(e.x, e.y, '#f97316', 18, 220, 5);
+        AudioFX.explode();
+        damagePlayer(e.dmg);
+        e.hp = 0;
+        continue;
+      } else if (e.caster && dist < 440 && e.atkCd <= 0 && e.slowTimer <= 0.1) {
+        // Void Mage conjures ground telegraph!
+        e.atkCd = 3.2;
+        telegraphs.push({ x: player.x, y: player.y, r: 58, dmg: e.dmg, color: '#f472b6', life: 1.0, maxLife: 1.0 });
+      } else if (e.ranged && dist < 480 && e.atkCd <= 0 && e.slowTimer <= 0.1) {
         e.atkCd = e.isBoss ? (e.phase === 3 ? 0.85 : 1.25) : 1.8;
         const baseA = Math.atan2(dy, dx);
-        const shots = e.isBoss ? (e.phase >= 2 ? 5 : 3) : 1;
+        const shots = e.isBoss ? (e.phase >= 2 ? 5 : 3) : (e.twin ? 2 : 1);
         for (let s = 0; s < shots; s++) {
           const offset = (s - (shots - 1) / 2) * 0.22;
           projectiles.push({
@@ -2413,16 +2445,47 @@
       if (t.life <= 0) { spawnSkyLightning(t.x, t.y, t.dmg, t.color, false); telegraphs.splice(i, 1); }
     }
 
+    // Stark Supply Crates Pickup (Super Power-Ups + Global XP Magnet!)
+    for (let i = crates.length - 1; i >= 0; i--) {
+      const cr = crates[i];
+      cr.life -= dt;
+      if (Math.hypot(player.x - cr.x, player.y - cr.y) <= 44) {
+        AudioFX.levelUp();
+        spawnPixels(cr.x, cr.y, '#facc15', 22, 220, 5);
+        spawnLightFlash(cr.x, cr.y, 160, '#facc15', 0.35);
+        const roll = Math.floor(Math.random() * 4);
+        if (roll === 0) {
+          player.overdriveTimer = 8.0;
+          showWaveBanner('CÁPSULA STARK: OVERDRIVE 2X DANO (8s)!', 2.0);
+        } else if (roll === 1) {
+          // Global XP Vacuum!
+          pickups.forEach(pk => { if (pk.kind === 'xp') { pk.vacuum = true; } });
+          showWaveBanner('CÁPSULA STARK: ÍMÃ GLOBAL DE XP!', 2.0);
+        } else if (roll === 2) {
+          player.shield = Math.min(200, player.shield + 120);
+          player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.4));
+          showWaveBanner('CÁPSULA STARK: ESCUDO VIBRANIUM + CURA!', 2.0);
+        } else {
+          player.frenzyTimer = 8.0;
+          showWaveBanner('CÁPSULA STARK: FRENESI QUÂNTICO (8s)!', 2.0);
+        }
+        crates.splice(i, 1);
+        continue;
+      }
+      if (cr.life <= 0) crates.splice(i, 1);
+    }
+
     for (let i = pickups.length - 1; i >= 0; i--) {
       const pk = pickups[i];
       pk.life -= dt;
       if (activeSpells.jupiter) pk.y = Math.min(ARENA_H - 40, pk.y + 42 * dt);
       if (activeSpells.mars) pk.y = Math.max(40, pk.y - 42 * dt);
-      const magnetRange = 95 * (runMods.magnetMult || 1) * ((activeSpells.jupiter || activeSpells.mars) ? 2 : 1);
+      const magnetRange = pk.vacuum ? 9999 : (95 * (runMods.magnetMult || 1) * ((activeSpells.jupiter || activeSpells.mars) ? 2 : 1));
       const distP = Math.hypot(player.x - pk.x, player.y - pk.y);
       if (distP < magnetRange && distP > 1) {
-        pk.x += ((player.x - pk.x) / distP) * 340 * dt;
-        pk.y += ((player.y - pk.y) / distP) * 340 * dt;
+        const pullSpd = pk.vacuum ? 620 : 340;
+        pk.x += ((player.x - pk.x) / distP) * pullSpd * dt;
+        pk.y += ((player.y - pk.y) / distP) * pullSpd * dt;
       }
       if (distP <= 38) {
         if (pk.kind === 'xp') {
@@ -2584,6 +2647,13 @@
       document.getElementById(idTouch).textContent = txt;
     };
 
+    const atkMax = player.def.cdAtk * runMods.cdMult;
+    const ovAtk = document.getElementById('cdOverlayAtk');
+    const txtAtk = document.getElementById('cdTextAtk');
+    if (ovAtk && txtAtk) {
+      ovAtk.style.height = atkMax > 0.35 ? `${Math.min(100, (player.cdAtk / atkMax) * 100)}%` : '0%';
+      txtAtk.textContent = (atkMax > 0.35 && player.cdAtk > 0.05) ? player.cdAtk.toFixed(1) : 'OK';
+    }
     setCd('cdOverlayQ', 'cdTextQ', 'tCdTextQ', player.cdQ, player.def.qCd * runMods.cdMult);
     setCd('cdOverlayE', 'cdTextE', 'tCdTextE', player.cdE, player.def.eCd * runMods.cdMult);
     setCd('cdOverlaySpace', 'cdTextSpace', 'tCdTextSpace', player.cdDash, 2.5 * runMods.cdMult);
@@ -2726,6 +2796,21 @@
       ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = t.color; ctx.globalAlpha = 0.25;
       ctx.beginPath(); ctx.arc(t.x, t.y, t.r * prog, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+
+    // Stark Supply Crates Render
+    crates.forEach(cr => {
+      const bob = Math.sin(animClock * 5) * 4;
+      ctx.save();
+      ctx.translate(Math.round(cr.x), Math.round(cr.y + bob));
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.globalAlpha = 0.5 + 0.35 * Math.sin(animClock * 8);
+      ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(-14, -14, 28, 28);
+      ctx.fillStyle = '#facc15'; ctx.fillRect(-12, -12, 24, 6);
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(-4, -4, 8, 8);
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.strokeRect(-14, -14, 28, 28);
       ctx.restore();
     });
 
@@ -3259,6 +3344,7 @@
       const sz = e.isBoss ? 6 : 3;
       miniCtx.fillRect(Math.round(e.x * sx - sz / 2), Math.round(e.y * sy - sz / 2), sz, sz);
     });
+    crates.forEach(cr => { miniCtx.fillStyle = '#facc15'; miniCtx.fillRect(Math.round(cr.x * sx - 3), Math.round(cr.y * sy - 3), 6, 6); });
     if (ally && ally.hp > 0) { miniCtx.fillStyle = '#e879f9'; miniCtx.fillRect(Math.round(ally.x * sx - 2), Math.round(ally.y * sy - 2), 4, 4); }
     remotePlayers.forEach(rp => { miniCtx.fillStyle = '#22d3ee'; miniCtx.fillRect(Math.round(rp.x * sx - 2), Math.round(rp.y * sy - 2), 5, 5); });
     if (player) { miniCtx.fillStyle = '#ffffff'; miniCtx.fillRect(Math.round(player.x * sx - 2), Math.round(player.y * sy - 2), 4, 4); }
@@ -3289,7 +3375,7 @@
     enemies = []; projectiles = []; elasticArms = []; orbitals = []; clones = []; mines = []; waves = [];
     zones = []; beams = []; lightningArcs = []; telegraphs = [];
     particles = []; slashes = []; afterimages = []; floatingTexts = [];
-    pickups = []; skyStrikes = []; decals = []; lightFlashes = []; ultFlash = 0;
+    pickups = []; crates = []; skyStrikes = []; decals = []; lightFlashes = []; ultFlash = 0;
     ally = null;
 
     player = {
@@ -3398,7 +3484,8 @@
   function renderHeroGrid(filter = 'all') {
     const grid = document.getElementById('heroGrid');
     grid.innerHTML = '';
-    const list = filter === 'all' ? HEROES : HEROES.filter(h => h.team === filter);
+    const q = (document.getElementById('heroSearchInput')?.value || '').trim().toLowerCase();
+    const list = HEROES.filter(h => (filter === 'all' || h.team === filter) && (!q || h.name.toLowerCase().includes(q) || h.title.toLowerCase().includes(q) || h.team.toLowerCase().includes(q)));
     list.forEach(h => {
       const card = document.createElement('button');
       card.className = `hero-card pixel-box bg-slate-900/90 border-2 border-slate-700 p-2 flex flex-col items-center gap-1 text-center ${h.id === selectedHeroId ? 'selected' : ''}`;
@@ -3482,6 +3569,17 @@
       : 'pixel-box px-3 py-1.5 border-2 border-slate-600 bg-slate-900/80 font-pixel text-[8px] sm:text-[9px] text-slate-400';
   };
   document.getElementById('teamFilter').onchange = e => renderHeroGrid(e.target.value);
+  const searchInput = document.getElementById('heroSearchInput');
+  if (searchInput) searchInput.oninput = () => renderHeroGrid(document.getElementById('teamFilter').value);
+  const rndBtn = document.getElementById('btnRandomHero');
+  if (rndBtn) rndBtn.onclick = () => {
+    const pick = HEROES[Math.floor(Math.random() * HEROES.length)];
+    selectedHeroId = pick.id;
+    AudioFX.pickup();
+    updateHeroPreview();
+    renderHeroGrid(document.getElementById('teamFilter').value);
+    if (SquadNet.isOnline()) SquadNet.updateMyHero(selectedHeroId, document.getElementById('squadNickInput')?.value);
+  };
   document.getElementById('btnStartGame').onclick = startGame;
   document.getElementById('btnContinueStory').onclick = () => { document.getElementById('storyModal').classList.add('hidden'); startChapter(); };
   document.getElementById('btnPause').onclick = togglePause;
