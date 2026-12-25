@@ -573,6 +573,13 @@ function initSprites() {
     SPRITES[h.id] = createSpriteFrames(h.id, h.look);
   });
 
+  // Generate Alternate Hero Skins (Symbiote, X-Force, Iron Patriot, God Emperor Doom...)
+  if (typeof ALT_SKINS !== 'undefined') {
+    Object.keys(ALT_SKINS).forEach(k => {
+      SPRITES[k + '_alt'] = createSpriteFrames(k + '_alt', ALT_SKINS[k].look, { hood: k === 'doom', big: k === 'doom' });
+    });
+  }
+
   SPRITES.doombot = createSpriteFrames('doombot', {
     skin: '#94a3b8', hair: '#065f46', primary: '#475569', secondary: '#1e293b', trim: '#10b981', cape: '#065f46', glow: '#34d399'
   }, { hood: true });

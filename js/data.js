@@ -495,3 +495,24 @@ const BOSS_RUSH_ORDER = [
   { boss: 'thanos', arena: 'titan', title: 'ROUND 5/6: THANOS (MANOPLA)' },
   { boss: 'doom', arena: 'latveria', title: 'ROUND FINAL: DOUTOR DESTINO' }
 ];
+
+// ==================== STARK LAB PERMANENT META-UPGRADES ====================
+const STARK_LAB_UPGRADES = [
+  { id: 'hp', name: 'Reator de Vitalidade', desc: '+15 HP Máximo permanente em todos os heróis.', baseCost: 120, maxLv: 5 },
+  { id: 'dmg', name: 'Núcleo de Vibranium', desc: '+6% de Dano Base permanente.', baseCost: 140, maxLv: 5 },
+  { id: 'spd', name: 'Propulsores Mark', desc: '+4% de Velocidade Base permanente.', baseCost: 110, maxLv: 5 },
+  { id: 'ult', name: 'Joia da Energia', desc: '+10% de Carga de Ultimate permanente.', baseCost: 130, maxLv: 5 },
+  { id: 'magnet', name: 'Ímã Quântico', desc: '+25% de Alcance de Coleta de XP permanente.', baseCost: 100, maxLv: 5 },
+  { id: 'crit', name: 'Mira dos Vingadores', desc: '+3% de Chance de Crítico permanente.', baseCost: 150, maxLv: 5 }
+];
+
+// ==================== ALTERNATE HERO SKINS ====================
+const ALT_SKINS = {
+  ironman: { name: 'Mark 85 Stealth / Patriota', look: { skin: '#1e3a8a', hair: '#1d4ed8', primary: '#1e3a8a', secondary: '#0f172a', trim: '#ef4444', glow: '#38bdf8' } },
+  tobey: { name: 'Traje Simbionte Preto', look: { skin: '#0f172a', hair: '#0f172a', primary: '#0f172a', secondary: '#1e293b', trim: '#f8fafc', glow: '#e2e8f0' } },
+  wolverine: { name: 'X-Force Preto & Prata', look: { skin: '#f1c27d', hair: '#0f172a', primary: '#334155', secondary: '#0f172a', trim: '#cbd5e1', glow: '#ef4444' } },
+  deadpool: { name: 'X-Force Cinza & Preto', look: { skin: '#475569', hair: '#475569', primary: '#475569', secondary: '#0f172a', trim: '#0f172a', glow: '#ef4444' } },
+  thor: { name: 'Rei de Asgard Dourado', look: { skin: '#f1c27d', hair: '#fde047', primary: '#0f172a', secondary: '#1e293b', trim: '#facc15', cape: '#b91c1c', glow: '#facc15' } },
+  sam: { name: 'Furtivo Noturno', look: { skin: '#8d5524', hair: '#0f172a', primary: '#1e293b', secondary: '#0f172a', trim: '#38bdf8', glow: '#38bdf8' } },
+  doom: { name: 'Deus Imperador Branco', look: { skin: '#cbd5e1', hair: '#f8fafc', primary: '#e2e8f0', secondary: '#94a3b8', trim: '#facc15', cape: '#f8fafc', glow: '#facc15' } }
+};

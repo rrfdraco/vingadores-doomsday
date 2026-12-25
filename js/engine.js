@@ -75,6 +75,19 @@
   let unlockedAchievements = new Set(JSON.parse(localStorage.getItem('vd_achievements') || '[]'));
   let toastTimer = null;
 
+  // Stark Lab Permanent Meta-Progression (saved in localStorage)
+  let starkShards = Number(localStorage.getItem('vd_stark_shards') || 0);
+  let starkLab = JSON.parse(localStorage.getItem('vd_stark_lab') || '{"hp":0,"dmg":0,"spd":0,"ult":0,"magnet":0,"crit":0}');
+  const altSkinSelected = new Set();
+
+  // Interactive Arena Hazards (Explosive Barrels / Vibranium Crystals / Void Portals)
+  let hazards = [];
+  let portalCooldown = 0;
+
+  function getHeroSpriteKey(heroId) {
+    return (altSkinSelected.has(heroId) && SPRITES[heroId + '_alt']) ? (heroId + '_alt') : heroId;
+  }
+
   // Online Squad (up to 5 players: Host + up to 4 remote peers)
   const remotePlayers = new Map();
   let netSyncTimer = 0;
@@ -317,6 +330,23 @@
       fctx.lineWidth = 2;
       fctx.stroke();
     });
+
+    // Interactive Arena Hazards & Portals
+    hazards = [];
+    if (arenaKey === 'void') {
+      hazards.push({ kind: 'portal', x: 300, y: ARENA_H / 2, tx: ARENA_W - 300, ty: ARENA_H / 2, r: 34, color: '#c084fc' });
+      hazards.push({ kind: 'portal', x: ARENA_W - 300, y: ARENA_H / 2, tx: 300, ty: ARENA_H / 2, r: 34, color: '#f472b6' });
+    } else {
+      const hCol = arenaKey === 'wakanda' ? '#a855f7' : (arenaKey === 'titan' ? '#f97316' : '#ef4444');
+      for (let i = 0; i < 4; i++) {
+        hazards.push({
+          kind: 'barrel',
+          x: i % 2 === 0 ? 680 : ARENA_W - 680,
+          y: i < 2 ? 420 : ARENA_H - 420,
+          r: 22, hp: 1, color: hCol, respawn: 0
+        });
+      }
+    }
 
     embers = [];
     for (let i = 0; i < 70; i++) {
@@ -575,6 +605,10 @@
       else if (streakCount === 6) { spawnText(player.x, player.y - 52, 'MEGA KILL!', '#facc15', 11); gainUlt(10); AudioFX.killStreak(); }
       else if (streakCount === 10) { showWaveBanner('AVENGERS LEVEL THREAT! (+20% ULT)', 1.8); gainUlt(20); AudioFX.killStreak(); }
       score += Math.round((e.score || 60) * diffCfg.scoreMult);
+      // Award Multiverse Shards for Stark Lab!
+      const shardGain = e.isBoss ? 45 : 3;
+      starkShards += shardGain;
+      localStorage.setItem('vd_stark_shards', String(starkShards));
       if (kills >= 25) unlockAchievement('first_blood');
       if (e.isBoss) unlockAchievement('boss_slayer');
       spawnPixels(e.x, e.y, e.isBoss ? '#facc15' : '#10b981', e.isBoss ? 36 : 16, 240, 6);
@@ -1410,7 +1444,16 @@
     AudioFX.ult();
     hitStopTimer = 0.045;
     camera.shake = Math.max(camera.shake, 18);
-    showWaveBanner(`${def.name}: ${def.rName.toUpperCase()}!`, 2.0);
+
+    // Team-Up Ultimate Finisher Bonus if AI Ally or Online Squadmate is nearby!
+    let teamUpNear = ally && ally.hp > 0 && Math.hypot(ally.x - player.x, ally.y - player.y) < 260;
+    remotePlayers.forEach(rp => { if (!rp.downed && Math.hypot(rp.x - player.x, rp.y - player.y) < 260) teamUpNear = true; });
+    if (teamUpNear) {
+      spawnExplosion(player.x, player.y, 260, def.dmg * 2.5, '#38bdf8');
+      showWaveBanner(`ATAQUE COMBINADO! ${def.name}: ${def.rName.toUpperCase()}!`, 2.2);
+    } else {
+      showWaveBanner(`${def.name}: ${def.rName.toUpperCase()}!`, 2.0);
+    }
 
     const rt = def.rType;
     if (rt === 'bifrost') {
@@ -1671,6 +1714,11 @@
         if (br.extra) spawnEnemy(br.extra, ARENA_W / 2 + 160, 260, 0.9);
         AudioFX.bossWarn();
         showWaveBanner(`BOSS RUSH • ${br.title}`, 3.0);
+      } else if (selectedMode === 'training') {
+        for (let i = 0; i < 6; i++) {
+          spawnEnemy(['doombot', 'ultron_heavy', 'void_stalker'][i % 3], ARENA_W / 2 + (i - 2.5) * 140, 380, 1.2);
+        }
+        showWaveBanner('SALA DE PERIGO • TREINO LIVRE (ULT 4X!)', 2.5);
       } else {
         showWaveBanner(`ARENA INFINITA • ONDA ${endlessWave}`);
       if (endlessWave % 3 === 0) {
@@ -2492,6 +2540,35 @@
       if (t.life <= 0) { spawnSkyLightning(t.x, t.y, t.dmg, t.color, false); telegraphs.splice(i, 1); }
     }
 
+    // Interactive Arena Hazards (Void Portals & Explosive Barrels/Crystals)
+    portalCooldown = Math.max(0, portalCooldown - dt);
+    hazards.forEach(hz => {
+      if (hz.kind === 'portal' && portalCooldown <= 0 && Math.hypot(player.x - hz.x, player.y - hz.y) < hz.r + 12) {
+        portalCooldown = 1.6;
+        spawnPixels(player.x, player.y, hz.color, 16, 180, 4);
+        player.x = hz.tx; player.y = hz.ty;
+        spawnPixels(player.x, player.y, hz.color, 18, 190, 4);
+        spawnText(player.x, player.y - 34, 'PORTAL!', hz.color, 9);
+        AudioFX.dash();
+      } else if (hz.kind === 'barrel') {
+        if (hz.respawn > 0) {
+          hz.respawn -= dt;
+        } else {
+          // Check if any player projectile hits the explosive barrel/crystal!
+          for (let j = projectiles.length - 1; j >= 0; j--) {
+            const p = projectiles[j];
+            if (p.from === 'player' && Math.hypot(p.x - hz.x, p.y - hz.y) <= hz.r + p.r) {
+              hz.respawn = 16;
+              spawnExplosion(hz.x, hz.y, 175, player.def.dmg * 3.8, hz.color);
+              spawnText(hz.x, hz.y - 26, 'BOOM!', '#facc15', 11);
+              projectiles.splice(j, 1);
+              break;
+            }
+          }
+        }
+      }
+    });
+
     // Stark Supply Crates Pickup (Super Power-Ups + Global XP Magnet!)
     for (let i = crates.length - 1; i >= 0; i--) {
       const cr = crates[i];
@@ -2734,6 +2811,22 @@
     } else {
       bossHud.classList.add('hidden');
     }
+
+    // Active Temporary Buff Timers HUD
+    const buffEl = document.getElementById('activeBuffsStrip');
+    if (buffEl) {
+      const buffs = [];
+      if (player.overdriveTimer > 0) buffs.push({ txt: `2X DANO ${player.overdriveTimer.toFixed(1)}s`, col: 'border-amber-400 text-amber-200' });
+      if (player.frenzyTimer > 0) buffs.push({ txt: `FRENESI ${player.frenzyTimer.toFixed(1)}s`, col: 'border-cyan-400 text-cyan-200' });
+      if (player.berserkTimer > 0) buffs.push({ txt: `BERSERK ${player.berserkTimer.toFixed(1)}s`, col: 'border-red-400 text-red-200' });
+      if (player.giantTimer > 0 && player.giantTimer < 50) buffs.push({ txt: `GIGANTE ${player.giantTimer.toFixed(1)}s`, col: 'border-orange-400 text-orange-200' });
+      if (player.stealthTimer > 0) buffs.push({ txt: `INVISÍVEL ${player.stealthTimer.toFixed(1)}s`, col: 'border-purple-400 text-purple-200' });
+      if (buffs.length === 0) { buffEl.classList.add('hidden'); buffEl.innerHTML = ''; }
+      else {
+        buffEl.classList.remove('hidden');
+        buffEl.innerHTML = buffs.map(b => `<span class="pixel-box bg-slate-950/90 border ${b.col} px-1.5 py-0.5 font-pixel text-[7px]">${b.txt}</span>`).join('');
+      }
+    }
   }
 
   // ==================== RENDER ====================
@@ -2858,6 +2951,29 @@
       ctx.fillStyle = t.color; ctx.globalAlpha = 0.25;
       ctx.beginPath(); ctx.arc(t.x, t.y, t.r * prog, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
+    });
+
+    // Interactive Arena Hazards Render (Void Portals & Explosive Barrels/Crystals)
+    hazards.forEach(hz => {
+      if (hz.kind === 'portal') {
+        ctx.save();
+        ctx.translate(hz.x, hz.y);
+        ctx.rotate(animClock * 2.5);
+        ctx.strokeStyle = hz.color; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(0, 0, hz.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = hz.color + '44'; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+        ctx.strokeRect(-14, -14, 28, 28);
+        ctx.restore();
+      } else if (hz.kind === 'barrel' && hz.respawn <= 0) {
+        ctx.save();
+        ctx.translate(hz.x, hz.y);
+        ctx.fillStyle = hz.color;
+        ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(-4, -4, 8, 8);
+        ctx.restore();
+      }
     });
 
     // Stark Supply Crates Render
@@ -3001,7 +3117,7 @@
         ctx.save();
         ctx.translate(Math.round(player.x + lungeX), Math.round(player.y + lungeY));
         if (atkP > 0) ctx.rotate(atkP * 0.22 * (player.atkSwingSign || 1));
-        drawPixelSprite(ctx, SPRITES[player.def.id], 0, 0, pScale, player.facingLeft, wf, player.hitFlash > 0);
+        drawPixelSprite(ctx, SPRITES[getHeroSpriteKey(player.def.id)], 0, 0, pScale, player.facingLeft, wf, player.hitFlash > 0);
         ctx.restore();
         ctx.restore();
       }
@@ -3445,9 +3561,18 @@
     selectedDifficulty = document.getElementById('difficultySelect') ? document.getElementById('difficultySelect').value : 'normal';
     const syn = allyEnabled ? (TEAM_SYNERGIES[def.team] || { dmgBonus: 0, critBonus: 0, spdBonus: 0, shieldBonus: 0, ultBonus: 0 }) : { dmgBonus: 0, critBonus: 0, spdBonus: 0, shieldBonus: 0, ultBonus: 0 };
 
+    const labHp = (starkLab.hp || 0) * 15;
+    const labDmg = (starkLab.dmg || 0) * 0.06;
+    const labSpd = (starkLab.spd || 0) * 0.04;
+    const labUlt = (starkLab.ult || 0) * 0.10;
+    const labMag = (starkLab.magnet || 0) * 0.25;
+    const labCrit = (starkLab.crit || 0) * 0.03;
+
     runMods = {
-      dmgMult: 1 + syn.dmgBonus, cdMult: 1, spdMult: 1 + syn.spdBonus, ultMult: (activeSpells.infult ? 1.6 : 1) + syn.ultBonus, magnetMult: 1,
-      lifesteal: 0, critBonus: syn.critBonus, bonusHp: 0, bonusShield: syn.shieldBonus,
+      dmgMult: 1 + syn.dmgBonus + labDmg, cdMult: 1, spdMult: 1 + syn.spdBonus + labSpd,
+      ultMult: (activeSpells.infult ? 1.6 : 1) + syn.ultBonus + labUlt + (selectedMode === 'training' ? 3.0 : 0),
+      magnetMult: 1 + labMag,
+      lifesteal: 0, critBonus: syn.critBonus + labCrit, bonusHp: labHp, bonusShield: syn.shieldBonus,
       vsPowers: activeSpells.arsenal
         ? { garlic: 1, bible: 1, lightning: 1, wand: 0, water: 0, axe: 0 }
         : { garlic: 0, bible: 0, lightning: 0, wand: 0, water: 0, axe: 0 }
@@ -3460,7 +3585,7 @@
 
     player = {
       def, x: ARENA_W / 2, y: ARENA_H / 2 + 160,
-      hp: def.hp, maxHp: def.hp, shield: syn.shieldBonus, ult: activeSpells.infult ? 100 : 0,
+      hp: def.hp + labHp, maxHp: def.hp + labHp, shield: syn.shieldBonus, ult: activeSpells.infult ? 100 : 0,
       level: 1, xp: 0, xpNext: 100,
       angle: -Math.PI / 2, facingLeft: false, moving: false, walkT: 0,
       cdAtk: 0, cdQ: 0, cdE: 0, cdDash: 0,
@@ -3515,6 +3640,7 @@
     isRunning = true; isPaused = false;
     if (selectedMode === 'story') { buildArena(STORY_CHAPTERS[0].arena); openStoryBriefing(); }
     else if (selectedMode === 'bossrush') { buildArena(BOSS_RUSH_ORDER[0].arena); spawnAlly(player.def.partnerId); spawnWave(); }
+    else if (selectedMode === 'training') { buildArena('xmansion'); spawnAlly(player.def.partnerId); spawnWave(); }
     else { buildArena(document.getElementById('arenaSelect').value); spawnAlly(player.def.partnerId); spawnWave(); }
   }
 
@@ -3609,7 +3735,14 @@
     const prev = document.getElementById('previewSprite');
     const pctx = prev.getContext('2d');
     pctx.clearRect(0, 0, prev.width, prev.height);
-    drawPixelSprite(pctx, SPRITES[h.id], 36, 38, 2.1, false, 0, false);
+    drawPixelSprite(pctx, SPRITES[getHeroSpriteKey(h.id)], 36, 38, 2.1, false, 0, false);
+
+    const skinBtn = document.getElementById('btnToggleSkin');
+    if (skinBtn) {
+      const hasAlt = typeof ALT_SKINS !== 'undefined' && !!ALT_SKINS[h.id];
+      skinBtn.classList.toggle('hidden', !hasAlt);
+      if (hasAlt) skinBtn.textContent = altSkinSelected.has(h.id) ? 'TRAJE: ALT' : 'TRAJE: PADRÃO';
+    }
   }
 
   window.addEventListener('keydown', e => {
@@ -3640,10 +3773,64 @@
     document.getElementById('modeBossRushBtn').className = mode === 'bossrush'
       ? 'pixel-box px-3 py-1.5 border-2 border-red-400 bg-red-800/85 font-pixel text-[8px] sm:text-[9px] text-white'
       : 'pixel-box px-3 py-1.5 border-2 border-red-500/60 bg-red-950/60 font-pixel text-[8px] sm:text-[9px] text-red-200';
+    document.getElementById('modeTrainingBtn').className = mode === 'training'
+      ? 'pixel-box px-3 py-1.5 border-2 border-sky-300 bg-sky-800/85 font-pixel text-[8px] sm:text-[9px] text-white'
+      : 'pixel-box px-3 py-1.5 border-2 border-sky-500/60 bg-sky-950/60 font-pixel text-[8px] sm:text-[9px] text-sky-200';
   }
   document.getElementById('modeStoryBtn').onclick = () => setModeButtons('story');
   document.getElementById('modeEndlessBtn').onclick = () => setModeButtons('endless');
   document.getElementById('modeBossRushBtn').onclick = () => setModeButtons('bossrush');
+  document.getElementById('modeTrainingBtn').onclick = () => setModeButtons('training');
+
+  // Alternate Skin Toggle Button
+  const skinToggleBtn = document.getElementById('btnToggleSkin');
+  if (skinToggleBtn) {
+    skinToggleBtn.onclick = () => {
+      if (altSkinSelected.has(selectedHeroId)) altSkinSelected.delete(selectedHeroId);
+      else altSkinSelected.add(selectedHeroId);
+      AudioFX.pickup();
+      updateHeroPreview();
+    };
+  }
+
+  // Stark Lab Permanent Meta-Upgrades Modal
+  function renderStarkLab() {
+    document.getElementById('labShardsText').textContent = `${starkShards} FRAGMENTOS`;
+    const list = document.getElementById('labList');
+    list.innerHTML = '';
+    STARK_LAB_UPGRADES.forEach(u => {
+      const lv = starkLab[u.id] || 0;
+      const cost = Math.round(u.baseCost * (1 + lv * 0.75));
+      const maxed = lv >= u.maxLv;
+      const canBuy = !maxed && starkShards >= cost;
+      const card = document.createElement('div');
+      card.className = 'pixel-box bg-slate-900/90 border border-slate-700 p-3 flex flex-col justify-between gap-2';
+      card.innerHTML = `
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <span class="font-pixel text-[8px] text-emerald-300">${u.name}</span>
+            <span class="font-pixel text-[7px] text-amber-300">NV ${lv}/${u.maxLv}</span>
+          </div>
+          <p class="text-xs text-slate-300">${u.desc}</p>
+        </div>
+        <button class="w-full py-1.5 font-pixel text-[7px] border ${maxed ? 'bg-slate-800 border-slate-600 text-slate-500' : (canBuy ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-300 text-slate-950' : 'bg-slate-800 border-slate-700 text-slate-400')}">
+          ${maxed ? 'NÍVEL MÁXIMO' : `MELHORAR (${cost} FRAG.)`}
+        </button>
+      `;
+      card.querySelector('button').onclick = () => {
+        if (!canBuy) { AudioFX.hurt(); return; }
+        starkShards -= cost;
+        starkLab[u.id] = lv + 1;
+        localStorage.setItem('vd_stark_shards', String(starkShards));
+        localStorage.setItem('vd_stark_lab', JSON.stringify(starkLab));
+        AudioFX.levelUp();
+        renderStarkLab();
+      };
+      list.appendChild(card);
+    });
+  }
+  document.getElementById('btnOpenLab').onclick = () => { renderStarkLab(); document.getElementById('labModal').classList.remove('hidden'); };
+  document.getElementById('btnCloseLab').onclick = () => document.getElementById('labModal').classList.add('hidden');
   document.getElementById('toggleAllyBtn').onclick = () => {
     allyEnabled = !allyEnabled;
     const btn = document.getElementById('toggleAllyBtn');

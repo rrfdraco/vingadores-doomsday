@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>VINGADORES: SAGA DO MULTIVERSO — Build v4.0 (INFINITY &amp; DOOMSDAY ULTRA EDITION)</title>
+  <title>VINGADORES: SAGA DO MULTIVERSO — Build v5.0 (THE ULTIMATE EDITION)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=4.0.0" />
+  <link rel="stylesheet" href="css/style.css?v=5.0.0" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body class="bg-[#05080f] text-slate-100 overflow-hidden select-none">
@@ -86,6 +86,9 @@
 
       <!-- Active Vampire-Survivors Style Marvel Powers Strip -->
       <div id="vsPowersStrip" class="hidden flex flex-wrap gap-1"></div>
+
+      <!-- Active Temporary Buff Timers Strip (Overdrive, Frenzy, Berserk, Giant, Stealth) -->
+      <div id="activeBuffsStrip" class="hidden flex flex-wrap gap-1"></div>
 
       <!-- Online Squad Members HUD (Up to 5 Players) -->
       <div id="squadHudList" class="hidden pixel-box bg-slate-950/88 border border-cyan-500/70 p-2 space-y-1 text-xs"></div>
@@ -252,7 +255,7 @@
   <div id="startOverlay" class="fixed inset-0 z-50 flex flex-col p-3 sm:p-5 overflow-hidden">
     <div class="text-center mb-2 shrink-0">
       <div class="inline-block px-3 py-1 bg-emerald-950 border-2 border-emerald-500 font-pixel text-[7px] sm:text-[9px] text-emerald-300 mb-1.5">
-        BUILD v4.0 • INFINITY ULTRA EDITION • EVOLUÇÕES MÍTICAS • BOSS RUSH • CLIMA DINÂMICO
+        BUILD v5.0 • ULTIMATE EDITION • OFICINA STARK • SKINS • BOSS RUSH • SALA DE PERIGO • SQUAD 5P
       </div>
       <h1 class="font-pixel text-base sm:text-3xl text-white tracking-wider title-glow">
         VINGADORES: <span class="text-emerald-400">SAGA DO MULTIVERSO</span>
@@ -273,6 +276,9 @@
       <button id="modeBossRushBtn" class="pixel-box px-3 py-1.5 border-2 border-red-500/80 bg-red-950/70 font-pixel text-[8px] sm:text-[9px] text-red-200">
         BOSS RUSH (6 CHEFES)
       </button>
+      <button id="modeTrainingBtn" class="pixel-box px-3 py-1.5 border-2 border-sky-500/70 bg-sky-950/60 font-pixel text-[8px] sm:text-[9px] text-sky-200">
+        SALA DE PERIGO
+      </button>
       <button id="toggleAllyBtn" class="pixel-box px-3 py-1.5 border-2 border-fuchsia-400 bg-fuchsia-950/80 font-pixel text-[8px] sm:text-[9px] text-fuchsia-200">
         ALIADO IA: ON
       </button>
@@ -281,6 +287,9 @@
         <option value="heroic">Dificuldade: Heróico (1.5x)</option>
         <option value="doomsday">Dificuldade: DOOMSDAY (2x)</option>
       </select>
+      <button id="btnOpenLab" class="pixel-box px-3 py-1.5 border-2 border-emerald-400 bg-emerald-950/85 hover:bg-emerald-900 font-pixel text-[8px] sm:text-[9px] text-emerald-200">
+        OFICINA STARK
+      </button>
       <button id="btnOpenSquad" class="pixel-box px-3 py-1.5 border-2 border-cyan-400 bg-cyan-950/85 hover:bg-cyan-900 font-pixel text-[8px] sm:text-[9px] text-cyan-200">
         SQUAD ONLINE (1/5)
       </button>
@@ -325,8 +334,11 @@
         <div>
           <div class="flex items-center gap-3 mb-3">
             <canvas id="previewSprite" width="72" height="72" class="w-[72px] h-[72px] bg-slate-900 border-2 border-emerald-500/70 shrink-0"></canvas>
-            <div class="min-w-0">
-              <div id="selHeroTeam" class="font-pixel text-[7px] text-emerald-400 uppercase mb-1">VINGADORES</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1">
+                <div id="selHeroTeam" class="font-pixel text-[7px] text-emerald-400 uppercase mb-1">VINGADORES</div>
+                <button id="btnToggleSkin" class="hidden px-2 py-0.5 bg-purple-900 hover:bg-purple-700 border border-purple-400 font-pixel text-[6px] text-purple-100">TRAJE ALT</button>
+              </div>
               <h2 id="selHeroName" class="font-pixel text-xs sm:text-sm text-white truncate">THOR</h2>
               <p id="selHeroTitle" class="text-sm text-slate-300">Deus do Trovão</p>
             </div>
@@ -477,6 +489,23 @@
     </div>
   </div>
 
+  <!-- ==================== STARK LAB (PERMANENT META-UPGRADES MODAL) ==================== -->
+  <div id="labModal" class="hidden fixed inset-0 z-50 bg-slate-950/92 flex items-center justify-center p-4">
+    <div class="pixel-box max-w-2xl w-full max-h-[88vh] bg-slate-950 border-2 border-emerald-400 p-5 flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between mb-3 shrink-0">
+        <div>
+          <div class="font-pixel text-[8px] text-emerald-400 mb-1">MELHORIAS PERMANENTES (SALVAS NO NAVEGADOR)</div>
+          <h2 class="font-pixel text-sm sm:text-base text-white">OFICINA STARK</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="labShardsText" class="pixel-box px-2.5 py-1 bg-amber-950 border border-amber-400 font-pixel text-[8px] text-amber-300">0 FRAGMENTOS</span>
+          <button id="btnCloseLab" class="pixel-box px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-500 font-pixel text-[8px] text-white">FECHAR</button>
+        </div>
+      </div>
+      <div id="labList" class="flex-1 overflow-y-auto custom-scroll grid grid-cols-1 sm:grid-cols-2 gap-2.5 pr-1"></div>
+    </div>
+  </div>
+
   <!-- ==================== ACHIEVEMENTS MODAL ==================== -->
   <div id="achModal" class="hidden fixed inset-0 z-50 bg-slate-950/92 flex items-center justify-center p-4">
     <div class="pixel-box max-w-2xl w-full max-h-[85vh] bg-slate-950 border-2 border-sky-400 p-5 flex flex-col overflow-hidden">
@@ -512,10 +541,10 @@
   </div>
 
   <!-- Scripts (Classic order so file:// works without CORS issues) -->
-  <script src="js/audio.js?v=4.0.0"></script>
-  <script src="js/data.js?v=4.0.0"></script>
-  <script src="js/sprites.js?v=4.0.0"></script>
-  <script src="js/multiplayer.js?v=4.0.0"></script>
-  <script src="js/engine.js?v=4.0.0"></script>
+  <script src="js/audio.js?v=5.0.0"></script>
+  <script src="js/data.js?v=5.0.0"></script>
+  <script src="js/sprites.js?v=5.0.0"></script>
+  <script src="js/multiplayer.js?v=5.0.0"></script>
+  <script src="js/engine.js?v=5.0.0"></script>
 </body>
 </html>
