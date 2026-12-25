@@ -118,6 +118,16 @@ const AudioFX = (() => {
       setTimeout(() => tone(659.25, 'sine', 0.12, 0.12, 783.99), 100);
       setTimeout(() => tone(1046.5, 'triangle', 0.26, 0.14), 200);
     },
+    evolution() {
+      tone(392, 'sawtooth', 0.15, 0.13, 523.25);
+      setTimeout(() => tone(523.25, 'sawtooth', 0.15, 0.13, 659.25), 110);
+      setTimeout(() => tone(659.25, 'triangle', 0.22, 0.15, 1046.5), 220);
+      setTimeout(() => tone(1046.5, 'sine', 0.35, 0.14, 1318.5), 340);
+    },
+    killStreak() {
+      tone(587.33, 'triangle', 0.1, 0.1, 880);
+      setTimeout(() => tone(880, 'triangle', 0.14, 0.12, 1174.66), 80);
+    },
     pickup() { tone(520, 'sine', 0.08, 0.09, 780); },
     xp() { tone(660 + Math.random() * 140, 'sine', 0.05, 0.055, 880); },
     bossWarn() {

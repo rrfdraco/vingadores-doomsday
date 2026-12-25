@@ -67,6 +67,9 @@
   let chapterIdx = 0;
   let waveInChapter = 1;
   let endlessWave = 1;
+  let bossRushIdx = 0;
+  let streakCount = 0;
+  let streakTimer = 0;
   let pendingTransition = false;
 
   let unlockedAchievements = new Set(JSON.parse(localStorage.getItem('vd_achievements') || '[]'));
@@ -566,6 +569,11 @@
     if (e.hp <= 0) {
       const diffCfg = DIFFICULTIES[selectedDifficulty] || DIFFICULTIES.normal;
       kills++;
+      streakCount++;
+      streakTimer = 2.4;
+      if (streakCount === 3) { spawnText(player.x, player.y - 52, 'TRIPLE KILL!', '#38bdf8', 10); AudioFX.killStreak(); }
+      else if (streakCount === 6) { spawnText(player.x, player.y - 52, 'MEGA KILL!', '#facc15', 11); gainUlt(10); AudioFX.killStreak(); }
+      else if (streakCount === 10) { showWaveBanner('AVENGERS LEVEL THREAT! (+20% ULT)', 1.8); gainUlt(20); AudioFX.killStreak(); }
       score += Math.round((e.score || 60) * diffCfg.scoreMult);
       if (kills >= 25) unlockAchievement('first_blood');
       if (e.isBoss) unlockAchievement('boss_slayer');
@@ -1656,8 +1664,15 @@
         AudioFX.bossWarn();
         showWaveBanner(`CHEFE: ${ch.bossTitle}!`, 3.2);
       }
-    } else {
-      showWaveBanner(`ARENA INFINITA • ONDA ${endlessWave}`);
+      } else if (selectedMode === 'bossrush') {
+        const br = BOSS_RUSH_ORDER[bossRushIdx] || BOSS_RUSH_ORDER[0];
+        buildArena(br.arena);
+        spawnEnemy(br.boss, ARENA_W / 2, 240, 1 + bossRushIdx * 0.08);
+        if (br.extra) spawnEnemy(br.extra, ARENA_W / 2 + 160, 260, 0.9);
+        AudioFX.bossWarn();
+        showWaveBanner(`BOSS RUSH • ${br.title}`, 3.0);
+      } else {
+        showWaveBanner(`ARENA INFINITA • ONDA ${endlessWave}`);
       if (endlessWave % 3 === 0) {
         const bossKeys = ['sentinel', 'ultron', 'malcora', 'vespera', 'morriga', 'thanos', 'doom'];
         const bKey = bossKeys[(Math.floor(endlessWave / 3) - 1) % bossKeys.length];
@@ -1729,6 +1744,16 @@
         up.apply(runMods);
         if (up.id === 'hp') { player.maxHp += 65; player.hp = Math.min(player.maxHp, player.hp + 65); player.shield = Math.min(200, player.shield + 50); }
         if (up.id === 'vs_bible') syncPermanentBibleOrbitals();
+        // Check Mythic Evolution (Lv 3!)
+        if (up.id.startsWith('vs_')) {
+          const pKey = up.id.replace('vs_', '');
+          if (runMods.vsPowers[pKey] === 3 && VS_EVOLUTIONS[pKey]) {
+            const evo = VS_EVOLUTIONS[pKey];
+            AudioFX.evolution();
+            showWaveBanner(`EVOLUÇÃO MÍTICA: ${evo.name}!`, 2.8);
+            unlockAchievement('mythic_evo');
+          }
+        }
         const activeVsCount = Object.values(runMods.vsPowers).filter(v => v > 0).length;
         if (activeVsCount >= 3) unlockAchievement('archmage');
         updateVsPowersHUD();
@@ -1760,6 +1785,10 @@
     if (comboTimer > 0) {
       comboTimer -= dt;
       if (comboTimer <= 0) combo = 0;
+    }
+    if (streakTimer > 0) {
+      streakTimer -= dt;
+      if (streakTimer <= 0) streakCount = 0;
     }
 
     player.cdAtk = devState.noCd ? 0 : Math.max(0, player.cdAtk - dt);
@@ -1985,47 +2014,65 @@
     if (vp.garlic > 0) {
       vsTimers.garlic -= dt;
       if (vsTimers.garlic <= 0) {
-        vsTimers.garlic = 0.45;
-        const gRad = 105 + vp.garlic * 18;
+        const evolved = vp.garlic >= 3;
+        vsTimers.garlic = evolved ? 0.32 : 0.45;
+        const gRad = (evolved ? 145 : 105) + vp.garlic * 18;
         enemies.forEach(e => {
           const d = Math.hypot(e.x - player.x, e.y - player.y);
           if (d <= gRad + e.radius) {
-            damageEnemy(e, 14 + vp.garlic * 8, '#38bdf8');
+            damageEnemy(e, (evolved ? 24 : 14) + vp.garlic * 8, '#38bdf8');
             const pa = Math.atan2(e.y - player.y, e.x - player.x);
-            e.x += Math.cos(pa) * 14; e.y += Math.sin(pa) * 14;
+            e.x += Math.cos(pa) * (evolved ? 22 : 14); e.y += Math.sin(pa) * (evolved ? 22 : 14);
             resolveCollisions(e);
           }
         });
+        if (evolved) {
+          // Mythic Arc Reactor vaporizes enemy shots inside aura!
+          for (let j = projectiles.length - 1; j >= 0; j--) {
+            if (projectiles[j].from === 'enemy' && Math.hypot(projectiles[j].x - player.x, projectiles[j].y - player.y) <= gRad) {
+              spawnPixels(projectiles[j].x, projectiles[j].y, '#38bdf8', 4, 90, 3);
+              projectiles.splice(j, 1);
+            }
+          }
+        }
       }
     }
     if (vp.lightning > 0 && enemies.length > 0) {
       vsTimers.lightning -= dt;
       if (vsTimers.lightning <= 0) {
-        vsTimers.lightning = Math.max(0.7, 2.2 - (vp.lightning - 1) * 0.35);
-        for (let k = 0; k < Math.min(vp.lightning, 3); k++) {
+        const evolved = vp.lightning >= 3;
+        vsTimers.lightning = Math.max(0.6, (evolved ? 1.5 : 2.2) - (vp.lightning - 1) * 0.3);
+        const bolts = evolved ? 3 : Math.min(vp.lightning, 3);
+        for (let k = 0; k < bolts; k++) {
           const t = enemies[Math.floor(Math.random() * enemies.length)];
-          if (t) spawnSkyLightning(t.x, t.y, 32 + vp.lightning * 14, '#60a5fa', true);
+          if (t) spawnSkyLightning(t.x, t.y, (evolved ? 48 : 32) + vp.lightning * 14, evolved ? '#facc15' : '#60a5fa', true);
         }
       }
     }
     if (vp.wand > 0 && enemies.length > 0) {
       vsTimers.wand -= dt;
       if (vsTimers.wand <= 0) {
-        vsTimers.wand = Math.max(0.35, 0.9 - (vp.wand - 1) * 0.14);
+        const evolved = vp.wand >= 3;
+        vsTimers.wand = Math.max(0.32, (evolved ? 0.6 : 0.9) - (vp.wand - 1) * 0.12);
         let best = enemies[0], bestD = Infinity;
         enemies.forEach(e => { const d = Math.hypot(e.x - player.x, e.y - player.y); if (d < bestD) { bestD = d; best = e; } });
         if (best) {
-          const a = Math.atan2(best.y - player.y, best.x - player.x);
-          projectiles.push({ from: 'player', x: player.x, y: player.y, vx: Math.cos(a) * 680, vy: Math.sin(a) * 680, r: 7, dmg: 22 + vp.wand * 10, color: '#ef4444', pierce: 0, life: 0.85 });
+          const baseA = Math.atan2(best.y - player.y, best.x - player.x);
+          const shots = evolved ? 3 : 1;
+          for (let s = 0; s < shots; s++) {
+            const off = (s - (shots - 1) / 2) * 0.16;
+            projectiles.push({ from: 'player', kind: evolved ? 'missile' : undefined, x: player.x, y: player.y, vx: Math.cos(baseA + off) * 680, vy: Math.sin(baseA + off) * 680, speed: 560, r: 7, dmg: 22 + vp.wand * 10, color: '#ef4444', explosive: evolved ? 55 : 0, pierce: 0, life: 1.0 });
+          }
         }
       }
     }
     if (vp.water > 0 && enemies.length > 0) {
       vsTimers.water -= dt;
       if (vsTimers.water <= 0) {
-        vsTimers.water = Math.max(1.4, 3.0 - (vp.water - 1) * 0.35);
+        const evolved = vp.water >= 3;
+        vsTimers.water = Math.max(1.3, 3.0 - (vp.water - 1) * 0.35);
         const t = enemies[Math.floor(Math.random() * enemies.length)];
-        if (t) zones.push({ x: t.x, y: t.y, r: 85 + vp.water * 14, color: '#f97316', dmg: 16 + vp.water * 9, tick: 0, life: 3.6, maxLife: 3.6 });
+        if (t) zones.push({ x: t.x, y: t.y, r: (evolved ? 115 : 85) + vp.water * 14, color: '#f97316', dmg: (evolved ? 24 : 16) + vp.water * 9, pull: evolved, tick: 0, life: 4.0, maxLife: 4.0 });
       }
     }
     if (vp.axe > 0) {
@@ -2549,6 +2596,18 @@
         } else {
           openUpgradeModal(() => { chapterIdx++; openStoryBriefing(); });
         }
+      } else if (selectedMode === 'bossrush') {
+        if (bossRushIdx + 1 >= BOSS_RUSH_ORDER.length) {
+          unlockAchievement('boss_rush_win');
+          endGame(true);
+        } else {
+          openUpgradeModal(() => {
+            bossRushIdx++;
+            player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.45));
+            pendingTransition = false;
+            spawnWave();
+          });
+        }
       } else {
         endlessWave++;
         if (endlessWave >= 5) unlockAchievement('survivor_5');
@@ -2622,7 +2681,9 @@
     document.getElementById('hudXpBar').style.width = `${Math.min(100, (player.xp / player.xpNext) * 100)}%`;
     document.getElementById('hudScore').textContent = score;
     document.getElementById('hudKills').textContent = kills;
-    document.getElementById('hudWaveLabel').textContent = selectedMode === 'story' ? `CAP ${chapterIdx + 1}/${STORY_CHAPTERS.length}` : `ONDA ${endlessWave}`;
+    document.getElementById('hudWaveLabel').textContent = selectedMode === 'story'
+      ? `CAP ${chapterIdx + 1}/${STORY_CHAPTERS.length}`
+      : (selectedMode === 'bossrush' ? `BOSS ${bossRushIdx + 1}/${BOSS_RUSH_ORDER.length}` : `ONDA ${endlessWave}`);
 
     // Combo Box Update
     const cBox = document.getElementById('comboBox');
@@ -3259,6 +3320,25 @@
 
     ctx.restore();
 
+    // Dynamic Weather Overlay (NYC Rain / Latveria Distant Lightning / Titan Ember Glow!)
+    if (selectedArena === 'nyc') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let r = 0; r < 45; r++) {
+        const rx = ((r * 137 + animClock * 260) % (w + 100)) - 50;
+        const ry = ((r * 97 + animClock * 680) % (h + 60)) - 30;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 8, ry + 22);
+      }
+      ctx.stroke();
+      ctx.restore();
+    } else if (selectedArena === 'latveria' && Math.sin(animClock * 1.7) > 0.985) {
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.09)';
+      ctx.fillRect(0, 0, w, h);
+    }
+
     if (ultFlash > 0) {
       ctx.fillStyle = `rgba(250, 204, 21, ${ultFlash * 0.25})`;
       ctx.fillRect(0, 0, w, h);
@@ -3361,7 +3441,7 @@
   // ==================== GAME LIFECYCLE ====================
   function startGame() {
     const def = HEROES.find(h => h.id === selectedHeroId) || HEROES[0];
-    score = 0; kills = 0; bestCombo = 0; runTime = 0; combo = 0; comboTimer = 0; chapterIdx = 0; waveInChapter = 1; endlessWave = 1; pendingTransition = false;
+    score = 0; kills = 0; bestCombo = 0; runTime = 0; combo = 0; comboTimer = 0; streakCount = 0; streakTimer = 0; chapterIdx = 0; waveInChapter = 1; endlessWave = 1; bossRushIdx = 0; pendingTransition = false;
     selectedDifficulty = document.getElementById('difficultySelect') ? document.getElementById('difficultySelect').value : 'normal';
     const syn = allyEnabled ? (TEAM_SYNERGIES[def.team] || { dmgBonus: 0, critBonus: 0, spdBonus: 0, shieldBonus: 0, ultBonus: 0 }) : { dmgBonus: 0, critBonus: 0, spdBonus: 0, shieldBonus: 0, ultBonus: 0 };
 
@@ -3434,6 +3514,7 @@
 
     isRunning = true; isPaused = false;
     if (selectedMode === 'story') { buildArena(STORY_CHAPTERS[0].arena); openStoryBriefing(); }
+    else if (selectedMode === 'bossrush') { buildArena(BOSS_RUSH_ORDER[0].arena); spawnAlly(player.def.partnerId); spawnWave(); }
     else { buildArena(document.getElementById('arenaSelect').value); spawnAlly(player.def.partnerId); spawnWave(); }
   }
 
@@ -3550,16 +3631,19 @@
   canvas.addEventListener('mousedown', e => { if (e.button === 0) mouse.down = true; });
   window.addEventListener('mouseup', () => { mouse.down = false; });
 
-  document.getElementById('modeStoryBtn').onclick = () => {
-    selectedMode = 'story';
-    document.getElementById('modeStoryBtn').className = 'pixel-box px-3 py-1.5 border-2 border-emerald-400 bg-emerald-900/70 font-pixel text-[8px] sm:text-[9px] text-white';
-    document.getElementById('modeEndlessBtn').className = 'pixel-box px-3 py-1.5 border-2 border-slate-600 bg-slate-900/80 font-pixel text-[8px] sm:text-[9px] text-slate-300';
-  };
-  document.getElementById('modeEndlessBtn').onclick = () => {
-    selectedMode = 'endless';
-    document.getElementById('modeEndlessBtn').className = 'pixel-box px-3 py-1.5 border-2 border-emerald-400 bg-emerald-900/70 font-pixel text-[8px] sm:text-[9px] text-white';
-    document.getElementById('modeStoryBtn').className = 'pixel-box px-3 py-1.5 border-2 border-slate-600 bg-slate-900/80 font-pixel text-[8px] sm:text-[9px] text-slate-300';
-  };
+  function setModeButtons(mode) {
+    selectedMode = mode;
+    const onCls = 'pixel-box px-3 py-1.5 border-2 border-emerald-400 bg-emerald-900/70 font-pixel text-[8px] sm:text-[9px] text-white';
+    const offCls = 'pixel-box px-3 py-1.5 border-2 border-slate-600 bg-slate-900/80 font-pixel text-[8px] sm:text-[9px] text-slate-300';
+    document.getElementById('modeStoryBtn').className = mode === 'story' ? onCls : offCls;
+    document.getElementById('modeEndlessBtn').className = mode === 'endless' ? onCls : offCls;
+    document.getElementById('modeBossRushBtn').className = mode === 'bossrush'
+      ? 'pixel-box px-3 py-1.5 border-2 border-red-400 bg-red-800/85 font-pixel text-[8px] sm:text-[9px] text-white'
+      : 'pixel-box px-3 py-1.5 border-2 border-red-500/60 bg-red-950/60 font-pixel text-[8px] sm:text-[9px] text-red-200';
+  }
+  document.getElementById('modeStoryBtn').onclick = () => setModeButtons('story');
+  document.getElementById('modeEndlessBtn').onclick = () => setModeButtons('endless');
+  document.getElementById('modeBossRushBtn').onclick = () => setModeButtons('bossrush');
   document.getElementById('toggleAllyBtn').onclick = () => {
     allyEnabled = !allyEnabled;
     const btn = document.getElementById('toggleAllyBtn');
@@ -3726,7 +3810,11 @@
       return;
     }
     strip.classList.remove('hidden');
-    strip.innerHTML = active.map(l => `<span class="pixel-box bg-slate-950/90 border ${l.col} px-1.5 py-0.5 font-pixel text-[7px]">${l.name} Nv${runMods.vsPowers[l.key]}</span>`).join('');
+    strip.innerHTML = active.map(l => {
+      const lvl = runMods.vsPowers[l.key];
+      const evo = lvl >= 3 && VS_EVOLUTIONS[l.key];
+      return `<span class="pixel-box bg-slate-950/90 border ${evo ? 'border-amber-300 text-amber-200' : l.col} px-1.5 py-0.5 font-pixel text-[7px]">${evo ? '★ ' + evo.name : l.name + ' Nv' + lvl}</span>`;
+    }).join('');
   }
 
   function ensureDoomHeroIfUnlocked() {

@@ -471,5 +471,27 @@ const ACHIEVEMENTS = [
   { id: 'level_5', title: 'Evolução Máxima', desc: 'Alcance o Nível 5 coletando gemas de XP.' },
   { id: 'survivor_5', title: 'Sobrevivente', desc: 'Chegue à Onda 5 na Arena Infinita.' },
   { id: 'multiverse_savior', title: 'Salvador do Multiverso', desc: 'Derrote o Doutor Destino no Capítulo Final do Modo História.' },
-  { id: 'secret_doom', title: 'Acesso Imperial', desc: 'Desbloqueie o Doutor Destino jogável via Spell secreto.' }
+  { id: 'secret_doom', title: 'Acesso Imperial', desc: 'Desbloqueie o Doutor Destino jogável via Spell secreto.' },
+  { id: 'boss_rush_win', title: 'Lenda dos Vingadores', desc: 'Complete o modo BOSS RUSH derrotando todos os 6 Chefes!' },
+  { id: 'mythic_evo', title: 'Evolução Mítica', desc: 'Evolua qualquer poder automático Vampire Survivors ao Nível 3!' }
+];
+
+// ==================== MYTHIC WEAPON EVOLUTIONS (LV 3+) ====================
+const VS_EVOLUTIONS = {
+  garlic: { name: 'REATOR ARC SUPREMO', color: '#38bdf8' },
+  bible: { name: 'ANÉIS DE TA LO ETERNOS', color: '#facc15' },
+  lightning: { name: 'TEMPESTADE DE ODIN', color: '#60a5fa' },
+  wand: { name: 'LEGIÃO DE FERRO', color: '#ef4444' },
+  water: { name: 'CHAMAS DE SURTUR', color: '#f97316' },
+  axe: { name: 'STORMBREAKER INFINITO', color: '#34d399' }
+};
+
+// ==================== BOSS RUSH GAUNTLET ====================
+const BOSS_RUSH_ORDER = [
+  { boss: 'sentinel', arena: 'nyc', title: 'ROUND 1/6: SENTINELA PRIME' },
+  { boss: 'ultron', arena: 'nyc', title: 'ROUND 2/6: ULTRON SUPREMO' },
+  { boss: 'malcora', arena: 'wakanda', title: 'ROUND 3/6: MALCORA' },
+  { boss: 'vespera', arena: 'void', title: 'ROUND 4/6: VESPERA & MORRIGA', extra: 'morriga' },
+  { boss: 'thanos', arena: 'titan', title: 'ROUND 5/6: THANOS (MANOPLA)' },
+  { boss: 'doom', arena: 'latveria', title: 'ROUND FINAL: DOUTOR DESTINO' }
 ];
